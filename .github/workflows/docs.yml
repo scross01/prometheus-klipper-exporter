@@ -35,6 +35,7 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     needs: build
+    if: github.repository == 'scross01/prometheus-klipper-exporter'
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
