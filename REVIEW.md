@@ -1,8 +1,8 @@
 # REVIEW.md
 
 Repository-specific guidance for automated reviews (e.g. Kilo / kilo-code-bot).
-Kilo reads this file from the base branch and applies it to every review. It is
-intended to keep feedback factually grounded and consistent with the codebase.
+Kilo reads this file from the base branch and applies it to every review. This
+file defines *how* to review, not *what* the upstream software currently supports.
 
 ## What matters in this repository
 
@@ -10,24 +10,20 @@ intended to keep feedback factually grounded and consistent with the codebase.
   with `docs/metrics/` tables, `CHANGELOG.md`, and both Grafana dashboard trees
   (`example/grafana/provisioning/dashboards/` and
   `test/grafana/provisioning/dashboards/`).
-- Claims about Klipper or Moonraker behavior must be verified against current
-  upstream sources — never from model memory alone (see
-  [Ground truth sources](#ground-truth-sources)).
-- Environment-sensor handling must follow verified Klipper object prefixes and
-  status fields (see [Environment sensor ground truth](#environment-sensor-ground-truth)).
 - Follow existing collector patterns: implement `Describe`/`Collect`, gate modules
   with `slices.Contains`, sanitize label names via `GetValidLabelName`, and avoid
   exposing arbitrary strings as labels.
+- Facts about Klipper or Moonraker must be verified during the review — never
+  assumed from memory, and never copied from an earlier review.
 
 ## Severity calibration
 
 - **Critical:** fabricated or wrong data values (e.g. emitting `0` for a sensor
   that reports no reading), breaking a metric's label contract, exposing secrets.
-- **Warning:** untested edge cases, regex/discovery alternatives that match nothing
-  real, and docs/dashboard drift from actual behavior.
+- **Warning:** untested edge cases, docs/dashboard drift from actual behavior, and
+  unverified upstream claims presented as findings.
 - **Do not flag:** formatting-only differences that tooling already enforces, code
-  that matches existing repo conventions, or sensor types that do not exist in
-  Klipper (phantom support claims).
+  that matches existing repo conventions, or anything you could not verify.
 
 ## Verification expectations
 
@@ -38,46 +34,38 @@ intended to keep feedback factually grounded and consistent with the codebase.
   object names are not emitted.
 - When docs change, the docs site must build (`cd docs && npm run build`).
 
-## Ground truth sources
+## How to verify upstream claims
 
-- Klipper configuration reference (authoritative sensor list):
-  <https://www.klipper3d.org/Config_Reference.html>
-  - Check the `[bme280]`, `[aht10]`, `[htu21d]`, `[sht3x]` sections.
-- Klipper sensor implementations (object registration):
-  <https://github.com/Klipper3d/klipper/tree/master/klippy/extras>
-  - `aht10.py` registers `aht10 <name>`; `bme280.py` registers `bme280 <name>`;
-    `htu21d.py` registers `htu21d <name>`; `sht3x.py` registers `sht3x <name>`.
-- Klipper status fields (what a sensor reports):
-  <https://github.com/Klipper3d/klipper/blob/master/klippy/extras/bme280.py>
-  - See `get_status()`: humidity exists only for BME280/BME680 chips.
-- Moonraker API (printer object query):
-  <https://moonraker.readthedocs.io/en/latest/web_api/#query-printer-object-status>
+Treat every statement about Klipper/Moonraker as unverified until you have checked
+current upstream sources. Start here, but do not assume these locations are
+permanent — if a source is unreachable or moved, say so instead of guessing.
 
-## Environment sensor ground truth (verified 2026-12-10 against Klipper master)
+- Klipper configuration reference: <https://www.klipper3d.org/Config_Reference.html>
+- Klipper module implementations: <https://github.com/Klipper3d/klipper/tree/master/klippy/extras>
+- Moonraker API docs: <https://moonraker.readthedocs.io/en/latest/web_api/>
 
-| Object prefix | Config covers | `humidity` in status? |
-|---------------|---------------|------------------------|
-| `aht10 <name>` | AHT10, AHT15, AHT20, AHT21, AHT30 | Yes |
-| `bme280 <name>` | BMP180, BMP280, BME280, BMP388, BME680 | **Only** BME280/BME680 (BMP180/BMP388 report temperature/pressure only) |
-| `htu21d <name>` | HTU21D, SI7013, SI7020, SI7021, SHT21 | Yes |
-| `sht3x <name>` | SHT3X family | Yes |
+Verification workflow:
 
-Object prefixes that do **not** exist in Klipper (do not claim them):
-
-- `bme680 <name>` — BME680 chips are auto-detected and reported under
-  `bme280 <name>`.
-- `sht4x <name>` — Klipper has no SHT4X support (absent from `klippy/extras` and
-  `Config_Reference.md`).
-- `aht1x/2x/3x <name>` — all AHT variants register under `aht10 <name>`.
-
-Consequence: the environment-sensor regex in `collector/printer_object.go` must
-contain only real prefixes (`aht10|bme280|htu21d|sht3x`), and a `bme280` object
-only yields a humidity metric when its status actually contains a `humidity` field.
+1. To claim a sensor/module exists: find its implementation under `klippy/extras/`
+   and its config section in `Config_Reference.md` at the current master.
+2. To claim the *object name* Klipper registers: read the
+   `printer.add_object(...)` call in that implementation. Object prefixes are not
+   the same as config section names.
+3. To claim a status field exists (e.g. `humidity`): read the `get_status()`
+   implementation of that module.
+4. Cite the exact source file, line, or URL for every factual claim.
+5. **If you cannot validate a claim — or the sources disagree — do not make the
+   claim.** Raise an action item asking the author or maintainer to confirm it,
+   stating exactly what you checked and what was inconclusive.
+6. Never rely on a static list of supported features embedded in this file or in
+   prior reviews; re-check on every review.
 
 ## Common review traps
 
-- Physical sensor existence ≠ Klipper support. Only Klipper support matters here.
-- A regex addition is only useful if a real Klipper object can produce that prefix.
+- Physical sensor existence ≠ Klipper support. Only verified Klipper support
+  matters — and if you cannot verify it, follow step 5 above.
+- A regex/detection addition is only useful if a matching object name can actually
+  be produced; unverified alternatives should be confirmation items, not fixes.
 - Review both Grafana dashboard trees, not just `example/`.
 - `docs/metrics/` is the contract for emitted metrics; changes must update it and
   `docs/metrics/index.md`.
@@ -86,8 +74,8 @@ only yields a humidity metric when its status actually contains a `humidity` fie
 ## Mistake log
 
 - **PR #61 (2026-12-10):** the bot claimed Klipper exposes `bme680` and `sht4x`
-  environment sensors. Both were false: `bme680` is not an object prefix (BME680
-  reports as `bme280`), and `sht4x` is not a Klipper sensor at all. The author
-  correctly rejected `bme680` but added `sht4x` following the bot's suggestion,
-  requiring a follow-up fix. Lesson: verify sensor support against `Config_Reference.md`
-  and `klippy/extras/` before commenting.
+  environment sensors. Neither claim survived checking the upstream sources: the
+  `bme680` claim confused a physical chip with Klipper's object naming, and
+  `sht4x` was not present in Klipper at all. The author followed the `sht4x`
+  suggestion, requiring a follow-up fix. Lesson: verify first, and when in doubt
+  raise a confirmation item instead of a suggestion.
