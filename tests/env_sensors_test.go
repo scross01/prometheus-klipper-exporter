@@ -141,7 +141,7 @@ func TestEnvironmentSensorsMetrics(t *testing.T) {
 // TestEnvironmentSensorsAllSupportedTypes verifies discovery and metric collection
 // for all supported environment sensor types and ensures invalid prefixes are ignored.
 func TestEnvironmentSensorsAllSupportedTypes(t *testing.T) {
-	sensorTypes := []string{"aht10", "aht1x", "aht2x", "aht3x", "bme280", "htu21d", "sht3x", "sht4x"}
+	sensorTypes := []string{"aht10", "bme280", "htu21d", "sht3x"}
 
 	objects := make([]string, 0, len(sensorTypes)+1)
 	status := make(map[string]any, len(sensorTypes)+1)

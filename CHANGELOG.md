@@ -3,7 +3,7 @@ Change Log
 
 v0.17.0
 -------
-- Add `klipper_environment_sensor_humidity` metric for `aht10`, `aht1x`, `aht2x`, `aht3x`, `bme280`, `htu21d`, `sht3x`, and `sht4x` environment sensors in `printer_objects` module
+- Add `klipper_environment_sensor_humidity` metric for `aht10`, `bme280`, `htu21d`, and `sht3x` environment sensors in `printer_objects` module
 
 
 v0.16.0

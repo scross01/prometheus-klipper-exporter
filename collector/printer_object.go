@@ -168,7 +168,7 @@ type PrinterObjectDisplayStatus struct {
 
 const displayStatusQuery = "display_status"
 
-var environmentSensorRegex = regexp.MustCompile("^(?:aht10|aht1x|aht2x|aht3x|bme280|htu21d|sht3x|sht4x) ")
+var environmentSensorRegex = regexp.MustCompile("^(?:aht10|bme280|htu21d|sht3x) ")
 
 type PrinterObjectEnvironmentSensor struct {
 	Humidity float64 `mapstructure:"humidity"`
