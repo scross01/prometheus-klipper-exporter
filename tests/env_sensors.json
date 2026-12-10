@@ -1,0 +1,31 @@
+{
+  "result": {
+    "eventtime": 11101.293230097,
+    "status": {
+      "bme280 unit0_Env0": {
+        "temperature": 32.29,
+        "pressure": 1005.1350514721165,
+        "humidity": 11.062068651670137
+      },
+      "bme280 unit0_Env1": {
+        "temperature": 32.9,
+        "pressure": 1004.8449296966967,
+        "humidity": 7.32511670198664
+      },
+      "bme280 unit0_Env2": {
+        "temperature": 29.27,
+        "pressure": 1005.511705260965,
+        "humidity": 6.09199137870916
+      },
+      "bme280 unit0_Env3": {
+        "temperature": 27.58,
+        "pressure": 1005.3182449054409,
+        "humidity": 7.6016154364229775
+      },
+      "aht10 unit0_Env4": {
+        "temperature": 26.65,
+        "humidity": 10.062435054508947
+      }
+    }
+  }
+}

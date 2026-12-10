@@ -45,6 +45,18 @@ Labels: `fan`
 
 ---
 
+### `environment_sensor`
+
+Supports `aht10`, `aht1x`, `aht2x`, `aht3x`, `bme280`, `htu21d`, `sht3x`, and `sht4x` sensors.
+
+Labels: `sensor`, `sensor_type`
+
+| Metric | Type | Description |
+|--------|------|-------------|
+| `klipper_environment_sensor_humidity` | Gauge | Humidity reported by the environment sensor |
+
+---
+
 ### `extruder`
 
 | Metric | Type | Description |

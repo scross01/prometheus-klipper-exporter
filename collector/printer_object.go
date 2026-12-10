@@ -37,6 +37,7 @@ type PrinterObjectStatus struct {
 	FirmwareRetraction PrinterObjectFirmwareRetraction `json:"firmware_retraction"`
 	// dynamic sensor attributes populated using custom unmarsaling
 	Mcus               map[string]PrinterObjectMcu
+	EnvironmentSensors map[string]PrinterObjectEnvironmentSensor
 	TemperatureSensors map[string]PrinterObjectTemperatureSensor
 	TemperatureFans    map[string]PrinterObjectTemperatureFan
 	TemperatureProbes  map[string]PrinterObjectTemperatureProbe
@@ -167,6 +168,12 @@ type PrinterObjectDisplayStatus struct {
 
 const displayStatusQuery = "display_status"
 
+var environmentSensorRegex = regexp.MustCompile("^(?:aht10|aht1x|aht2x|aht3x|bme280|htu21d|sht3x|sht4x) ")
+
+type PrinterObjectEnvironmentSensor struct {
+	Humidity float64 `mapstructure:"humidity"`
+}
+
 type PrinterObjectTemperatureSensor struct {
 	Temperature     float64 `mapstructure:"temperature"`
 	MeasuredMinTemp float64 `mapstructure:"measured_min_temp"`
@@ -250,6 +257,7 @@ func (f *PrinterObjectStatus) UnmarshalJSON(bs []byte) (err error) {
 		// find `temperature_sensor` `temperature_fan` and `output_pin` items
 		// and store in a map keyed by sensor name
 		microcontrollers := make(map[string]PrinterObjectMcu)
+		environmentSensors := make(map[string]PrinterObjectEnvironmentSensor)
 		temperatureSensors := make(map[string]PrinterObjectTemperatureSensor)
 		temperatureFans := make(map[string]PrinterObjectTemperatureFan)
 		temperatureProbes := make(map[string]PrinterObjectTemperatureProbe)
@@ -272,6 +280,11 @@ func (f *PrinterObjectStatus) UnmarshalJSON(bs []byte) (err error) {
 				value := PrinterObjectMcu{}
 				mapstructure.Decode(v, &value)
 				microcontrollers[key] = value
+			}
+			if environmentSensorRegex.MatchString(k) {
+				value := PrinterObjectEnvironmentSensor{}
+				mapstructure.Decode(v, &value)
+				environmentSensors[k] = value
 			}
 			if strings.HasPrefix(k, "temperature_sensor") {
 				key := strings.Replace(k, "temperature_sensor ", "", 1)
@@ -319,6 +332,7 @@ func (f *PrinterObjectStatus) UnmarshalJSON(bs []byte) (err error) {
 			}
 		}
 		f.Mcus = microcontrollers
+		f.EnvironmentSensors = environmentSensors
 		f.TemperatureSensors = temperatureSensors
 		f.TemperatureFans = temperatureFans
 		f.TemperatureProbes = temperatureProbes
@@ -344,6 +358,7 @@ var (
 	mcuRegex                 *regexp.Regexp = regexp.MustCompile("^mcu(?P<label> [a-zA-Z0-9_]+)?")
 	customSensorsMu          sync.Mutex
 	customMicrocontrollers   map[string][]string   = make(map[string][]string)
+	customEnvironmentSensors map[string][]string   = make(map[string][]string)
 	customTemperatureSensors map[string][]string   = make(map[string][]string)
 	customTemperatureFans    map[string][]string   = make(map[string][]string)
 	customTemperatureProbes  map[string][]string   = make(map[string][]string)
@@ -359,14 +374,15 @@ var (
 // fetchCustomSensors queries klipper for the complete list and printer objects and
 // returns the subset of `temperature_sensor`, `temperature_fan`, `output_pin`,
 // `fan_generic`, `controller_fan`, and `filament_*_sensor` objects that have custom names.
-func (c Collector) fetchCustomSensors() (*[]string, *[]string, *[]string, *[]string, *[]string, *[]string, *[]string, *[]string, *[][]string, *[]string, *[]string, error) {
+func (c Collector) fetchCustomSensors() (*[]string, *[]string, *[]string, *[]string, *[]string, *[]string, *[]string, *[]string, *[]string, *[][]string, *[]string, *[]string, error) {
 	var response PrinterObjectsList
 	if err := c.fetchFromMoonraker("/printer/objects/list", &response); err != nil {
 		log.Error(err)
-		return nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, err
+		return nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, err
 	}
 
 	microcontrollers := []string{}
+	environmentSensors := []string{}
 	temperatureSensors := []string{}
 	temperatureFans := []string{}
 	temperatureProbes := []string{}
@@ -388,6 +404,11 @@ func (c Collector) fetchCustomSensors() (*[]string, *[]string, *[]string, *[]str
 				microcontrollers = append(microcontrollers, strings.TrimSpace(mcuMatch[groupMatchIndex]))
 			}
 		}
+		// find environment sensors
+		if environmentSensorRegex.MatchString(response.Result.Objects[o]) {
+			environmentSensors = append(environmentSensors, response.Result.Objects[o])
+		}
+
 		// find temperature_sensor
 		if strings.HasPrefix(response.Result.Objects[o], "temperature_sensor ") {
 			temperatureSensors = append(temperatureSensors, strings.Replace(response.Result.Objects[o], "temperature_sensor ", "", 1))
@@ -436,7 +457,7 @@ func (c Collector) fetchCustomSensors() (*[]string, *[]string, *[]string, *[]str
 		}
 	}
 
-	return &microcontrollers, &temperatureSensors, &temperatureFans, &temperatureProbes, &outputPins, &genericFans, &controllerFans, &heaterFans, &filamentSensors, &genericHeaters, &tmcSensors, nil
+	return &microcontrollers, &environmentSensors, &temperatureSensors, &temperatureFans, &temperatureProbes, &outputPins, &genericFans, &controllerFans, &heaterFans, &filamentSensors, &genericHeaters, &tmcSensors, nil
 }
 
 func (c Collector) fetchMoonrakerPrinterObjects() (*PrinterObjectResponse, error) {
@@ -450,16 +471,17 @@ func (c Collector) fetchMoonrakerPrinterObjects() (*PrinterObjectResponse, error
 	customSensorsMu.Unlock()
 
 	if !ok {
-		mcus, ts, tf, tp, op, gf, cf, hf, fs, gh, tmc, err := c.fetchCustomSensors()
+		mcus, te, ts, tf, tp, op, gf, cf, hf, fs, gh, tmc, err := c.fetchCustomSensors()
 		if err != nil {
 			log.Error(err)
 			return nil, err
 		}
-		log.Infof("Found custom sensors: %+v %+v %+v %+v %+v %+v %+v %+v %+v %+v", mcus, ts, tf, tp, op, gf, cf, hf, fs, gh)
+		log.Infof("Found custom sensors: %+v %+v %+v %+v %+v %+v %+v %+v %+v %+v %+v", mcus, te, ts, tf, tp, op, gf, cf, hf, fs, gh)
 
 		customSensorsMu.Lock()
 		if _, ok := customTemperatureSensors[c.target]; !ok {
 			customMicrocontrollers[c.target] = *mcus
+			customEnvironmentSensors[c.target] = *te
 			customTemperatureSensors[c.target] = *ts
 			customTemperatureFans[c.target] = *tf
 			customTemperatureProbes[c.target] = *tp
@@ -484,6 +506,9 @@ func (c Collector) fetchMoonrakerPrinterObjects() (*PrinterObjectResponse, error
 	}
 
 	customSensorsQuery := ""
+	for te := range customEnvironmentSensors[c.target] {
+		customSensorsQuery += "&" + strings.ReplaceAll(customEnvironmentSensors[c.target][te], " ", "%20")
+	}
 	for ts := range customTemperatureSensors[c.target] {
 		customSensorsQuery += "&temperature_sensor%20" + customTemperatureSensors[c.target][ts]
 	}
@@ -754,6 +779,25 @@ func (c Collector) collectPrinterObjects(ch chan<- prometheus.Metric) {
 
 	// display_status
 	c.emitCounter(ch, "klipper_print_gcode_progress", "The percentage of print progress, as reported by M73.", result.Result.Status.DisplayStatus.Progress)
+
+	// Environment sensors
+	environmentSensorLabels := []string{"sensor", "sensor_type"}
+	environmentSensorHumidity := prometheus.NewDesc("klipper_environment_sensor_humidity", "The humidity of the environment sensor", environmentSensorLabels, nil)
+	for sk, sv := range result.Result.Status.EnvironmentSensors {
+
+		parts := strings.SplitN(sk, ` `, 2)
+		if len(parts) != 2 {
+			continue
+		}
+		sensorType := parts[0]
+		sensorName := GetValidLabelName(parts[1])
+		ch <- prometheus.MustNewConstMetric(
+			environmentSensorHumidity,
+			prometheus.GaugeValue,
+			sv.Humidity,
+			sensorName,
+			sensorType)
+	}
 
 	// temperature_sensor
 	temperatureSensorLabels := []string{"sensor"}

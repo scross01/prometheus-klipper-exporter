@@ -153,6 +153,7 @@ default modules are enabled: `server_info`, `process_stats`, `job_queue`, `syste
 |--------|---------|--------|
 | `controller_fan` | `klipper_controller_fan_rpm`, `klipper_controller_fan_speed` | `fan` |
 | `display_status` | `klipper_print_gcode_progress` | |
+| `environment_sensor` | `klipper_environment_sensor_humidity` | `sensor`, `sensor_type` |
 | `extruder` | `klipper_extruder_power`, `klipper_extruder_pressure_advance`, `klipper_extruder_smooth_time`, `klipper_extruder_target`, `klipper_extruder_temperature` | |
 | `fan` | `klipper_fan_rpm`, `klipper_fan_speed` | |
 | `filament_sensor` | `klipper_filament_sensor_detected`, `klipper_filament_sensor_enabled` | `sensor` |
