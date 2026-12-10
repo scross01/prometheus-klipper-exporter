@@ -55,6 +55,8 @@ Labels: `sensor`, `sensor_type`
 |--------|------|-------------|
 | `klipper_environment_sensor_humidity` | Gauge | Humidity reported by the environment sensor |
 
+Note: `bme280` covers the humidity-reporting BME280/BME680 chips; temperature/pressure-only variants (BMP180/BMP388) report no humidity and do not emit this metric.
+
 ---
 
 ### `extruder`

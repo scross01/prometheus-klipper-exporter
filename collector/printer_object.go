@@ -282,9 +282,13 @@ func (f *PrinterObjectStatus) UnmarshalJSON(bs []byte) (err error) {
 				microcontrollers[key] = value
 			}
 			if environmentSensorRegex.MatchString(k) {
-				value := PrinterObjectEnvironmentSensor{}
-				mapstructure.Decode(v, &value)
-				environmentSensors[k] = value
+				if m, ok := v.(map[string]interface{}); ok {
+					if _, hasHumidity := m["humidity"]; hasHumidity {
+						value := PrinterObjectEnvironmentSensor{}
+						mapstructure.Decode(v, &value)
+						environmentSensors[k] = value
+					}
+				}
 			}
 			if strings.HasPrefix(k, "temperature_sensor") {
 				key := strings.Replace(k, "temperature_sensor ", "", 1)

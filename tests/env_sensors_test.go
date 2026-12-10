@@ -228,3 +228,50 @@ func TestEnvironmentSensorsAllSupportedTypes(t *testing.T) {
 		}
 	}
 }
+
+// TestEnvironmentSensorsSkipNonHumidity verifies that environment sensors without a
+// humidity reading (e.g. BMP180/BMP388 configured under `bme280`) do not emit a
+// fabricated zero humidity metric.
+func TestEnvironmentSensorsSkipNonHumidity(t *testing.T) {
+	objectsListData, err := json.Marshal(map[string]any{
+		"result": map[string]any{"objects": []string{"bme280 bmp388"}},
+	})
+	if err != nil {
+		t.Fatalf("Failed to marshal objects list: %v", err)
+	}
+	queryRespData, err := json.Marshal(map[string]any{
+		"result": map[string]any{"status": map[string]any{
+			"bme280 bmp388": map[string]any{"temperature": 30.0, "pressure": 1010.0},
+		}},
+	})
+	if err != nil {
+		t.Fatalf("Failed to marshal query response: %v", err)
+	}
+
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusOK)
+		switch r.URL.Path {
+		case "/printer/objects/list":
+			w.Write(objectsListData)
+		case "/printer/objects/query":
+			w.Write(queryRespData)
+		default:
+			t.Errorf("Unexpected request path: %s", r.URL.Path)
+		}
+	}))
+	defer server.Close()
+
+	c := collector.New(context.Background(), strings.TrimPrefix(server.URL, "http://"), []string{"printer_objects"}, "")
+	ch := make(chan prometheus.Metric, 100)
+	go func() {
+		c.Collect(ch)
+		close(ch)
+	}()
+
+	const expectedDesc = `Desc{fqName: "klipper_environment_sensor_humidity", help: "The humidity of the environment sensor", constLabels: {}, variableLabels: {sensor,sensor_type}}`
+	for metric := range ch {
+		if metric.Desc().String() == expectedDesc {
+			t.Fatal("Expected no klipper_environment_sensor_humidity metric for pressure-only sensor")
+		}
+	}
+}
