@@ -50,7 +50,7 @@ run:
 	go run .
 
 test:
-	go test ./tests/...
+	go test -race ./...
 
 install-rpi:
 	scp build/release-$(VERSION)/prometheus-klipper-exporter-rpi-armv7-$(VERSION) pi@klipper.home.lan:klipper-exporter/
