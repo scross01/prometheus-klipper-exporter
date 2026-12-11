@@ -249,7 +249,7 @@ func TestSpoolmanProxyError(t *testing.T) {
 
 	// Status metrics should still be emitted even if the proxy returns an error
 	statusMetricsFound := map[string]bool{
-		"klipper_spoolman_connected":      false,
+		"klipper_spoolman_connected":       false,
 		"klipper_spoolman_active_spool_id": false,
 		"klipper_spoolman_pending_reports": false,
 	}
