@@ -174,6 +174,7 @@ group of metrics is queried from a different Moonraker API endpoint.
 | `printer_objects` | | Klipper printer object state (temperature, fans, MCU, etc.) |
 | `mmu` | | Happy Hare Multi-Material Unit metrics |
 | `cfs` | | Creality Filament System (CFS) slot and rack metrics |
+| `snapmaker_purifier` | | Snapmaker U1 top cover purifier fans, mode and filter timer |
 | `spoolman` | | Spoolman filament tracking |
 
 For a complete list of all exported metrics with types, labels, and descriptions,

@@ -1,6 +1,10 @@
 Change Log
 ==========
 
+Unreleased
+----------
+- Add optional `snapmaker_purifier` module for the Snapmaker U1 top cover, reading the native `purifier` Moonraker object. Adds `klipper_snapmaker_purifier_power_detected`, `klipper_snapmaker_purifier_power_detect_voltage`, `klipper_snapmaker_purifier_mode`, `klipper_snapmaker_purifier_mode_info`, `klipper_snapmaker_purifier_desired_chamber_temperature_celsius`, `klipper_snapmaker_purifier_critical_chamber_temperature_celsius`, `klipper_snapmaker_purifier_inner_fan_speed`, `klipper_snapmaker_purifier_inner_fan_rpm`, `klipper_snapmaker_purifier_inner_fan_work_time_seconds`, and `klipper_snapmaker_purifier_exhaust_fan_speed` metrics
+
 v0.17.0
 -------
 - Add `klipper_environment_sensor_humidity` metric for `aht10`, `bme280`, `htu21d`, and `sht3x` environment sensors in `printer_objects` module

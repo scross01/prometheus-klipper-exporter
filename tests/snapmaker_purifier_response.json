@@ -1,0 +1,26 @@
+{
+    "result": {
+        "eventtime": 5410.335606121,
+        "status": {
+            "purifier": {
+                "power_detected": true,
+                "power_det_value": 2.6,
+                "mode": 0,
+                "desired_chamber_temp": 0,
+                "critical_chamber_temp": 0,
+                "inner_fan_work_time": 62073.1,
+                "inner_fan_rpm": 0.0,
+                "exhaust_fan": {
+                    "speed": 0.0,
+                    "delay": 0,
+                    "speed_threshold": 0
+                },
+                "inner_fan": {
+                    "speed": 0.0,
+                    "delay": 600,
+                    "speed_threshold": 0
+                }
+            }
+        }
+    }
+}

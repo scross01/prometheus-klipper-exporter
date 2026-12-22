@@ -18,6 +18,7 @@ Exporter. Each metric module links to a detailed reference page.
 | `process_stats` | ✓ | [`/machine/proc_stats`](../metrics/process-stats) | 11 |
 | `query_endstops` | ✓ | [`/printer/query_endstops`](../metrics/printer-objects#query_endstops) | 1 |
 | `server_info` | ✓ | [`/server/info`](../metrics/server-info) | 6 |
+| `snapmaker_purifier` | | [`/printer/objects/query`](../metrics/snapmaker-purifier) | 10 |
 | `spoolman` | | [`/server/spoolman/status`, `POST /server/spoolman/proxy` → `GET /v1/spool`](../metrics/spoolman) | 8 |
 | `system_info` | ✓ | [`/machine/system_info`](../metrics/system-info) | 4 |
 
@@ -213,6 +214,19 @@ Creality Filament System (CFS) metrics for K2-class printers (native `box` and
 | Filament rack | `klipper_cfs_rack_loaded_info{material="...",color="..."}`, `klipper_cfs_rack_velocity` |
 
 [Full reference →](./cfs)
+
+### `snapmaker_purifier`
+
+Snapmaker U1 top cover metrics (native `purifier` object; the module name adds
+the `snapmaker_` prefix intentionally). 10 metrics covering:
+
+| Category | Metrics |
+|----------|---------|
+| Top cover state | `klipper_snapmaker_purifier_power_detected`, `klipper_snapmaker_purifier_power_detect_voltage`, `klipper_snapmaker_purifier_mode`, `klipper_snapmaker_purifier_mode_info{mode="..."}` |
+| Chamber targets | `klipper_snapmaker_purifier_desired_chamber_temperature_celsius`, `klipper_snapmaker_purifier_critical_chamber_temperature_celsius` |
+| Fans and filter | `klipper_snapmaker_purifier_inner_fan_speed`, `klipper_snapmaker_purifier_inner_fan_rpm`, `klipper_snapmaker_purifier_inner_fan_work_time_seconds`, `klipper_snapmaker_purifier_exhaust_fan_speed` |
+
+[Full reference →](./snapmaker-purifier)
 
 ### `query_endstops`
 
