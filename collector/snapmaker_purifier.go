@@ -1,7 +1,7 @@
 package collector
 
 // Snapmaker Purifier collector (Snapmaker U1 top cover)
-// https://github.com/Snapmaker/u1-klipper/blob/main/klippy/extras/purifier.py
+// https://github.com/Snapmaker/u1-klipper/blob/ec74215dee209a47fcde0f5db42894fd1d4f2532/klippy/extras/purifier.py
 //
 // The module and metric names use `snapmaker_purifier` while the Klipper object is
 // named `purifier`. This is intentional: `purifier` is defined by Snapmaker's Klipper
@@ -16,8 +16,10 @@ package collector
 // in seconds (reactor monotonic time), is persisted across restarts, and is set back
 // to 0 when the filter is replaced (SET_PURIFIER FAN=inner WORK=0), so it is a Gauge.
 //
-// Moonraker returns an empty object for printers without a `purifier` object, in
-// which case nothing is emitted. Fields are pointers so absent values are skipped.
+// Moonraker answers with HTTP 200 and an empty object for an object name the printer
+// does not have (e.g. {"result": {"status": {"purifier": {}}}}), so on printers
+// without a purifier nothing is emitted and nothing is logged above debug level.
+// Fields are pointers so absent values are skipped rather than reported as 0.
 
 import (
 	"github.com/prometheus/client_golang/prometheus"

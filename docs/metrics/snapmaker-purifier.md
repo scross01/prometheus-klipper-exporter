@@ -10,12 +10,16 @@ cover**. The object is defined in Snapmaker's Klipper fork
 and controls two fans:
 
 - **Inner fan** — internal circulation through the filter (G3 pre-filter, H12 HEPA,
-  activated carbon). Has a tachometer.
+  activated carbon). Reports speed and RPM.
 - **Exhaust fan** — external circulation, vents chamber heat without using the
-  filter. No tachometer on the U1, so only speed is reported.
+  filter. Reports speed only: `get_status()` only includes an RPM for the inner fan
+  ([`purifier.py#L846-L877`](https://github.com/Snapmaker/u1-klipper/blob/ec74215dee209a47fcde0f5db42894fd1d4f2532/klippy/extras/purifier.py#L846-L877)), and the stock U1 config sets
+  `inner_tach_pin` but no `exhaust_tach_pin`.
 
-On printers without a `purifier` object, Moonraker returns an empty object and the
-module emits nothing.
+On printers without a `purifier` object, Moonraker still answers the query with HTTP
+200 and an empty object for it (`{"result": {"status": {"purifier": {}}}}`), so the
+module emits nothing and logs nothing above debug level. This was confirmed against
+a live Moonraker instance by querying an object name that does not exist.
 
 ::: info Module name vs. Klipper object name
 The module and metrics are named `snapmaker_purifier` / `klipper_snapmaker_purifier_*`,
@@ -55,20 +59,34 @@ module as `klipper_generic_fan_*{fan="cavity_fan"}` and
 
 ### Modes
 
+Mode numbers and descriptions are the `MODE_*` constants in
+[`purifier.py#L8-L12`](https://github.com/Snapmaker/u1-klipper/blob/ec74215dee209a47fcde0f5db42894fd1d4f2532/klippy/extras/purifier.py#L8-L12):
+
 | `mode` | `mode_info` | Fans |
 |--------|-------------|------|
-| `0` | `idle` | Manual control |
-| `1` | `cool_chamber` | Exhaust fan with dynamic speed control (external circulation) |
-| `2` | `preheat_chamber` | Inner fan, waits for chamber temperature (internal circulation) |
-| `3` | `hot_chamber` | Inner fan (internal circulation) |
+| `0` | `idle` | No automatic control ("original functionality") |
+| `1` | `cool_chamber` | Exhaust fan, temperature detection and dynamic fan control (external circulation) |
+| `2` | `preheat_chamber` | Inner fan, fan RPM monitoring, waits for chamber temperature (internal circulation) |
+| `3` | `hot_chamber` | Inner fan and fan RPM monitoring (internal circulation) |
+
+Any other value is reported as `klipper_snapmaker_purifier_mode_info{mode="unknown"}`,
+with the raw number still available in `klipper_snapmaker_purifier_mode`. This
+covers modes a future firmware might add.
 
 ## Notes & Caveats
 
-- `klipper_snapmaker_purifier_inner_fan_work_time_seconds` is the filter timer. It only
-  counts inner fan run time; external circulation does not use the filter. The value
-  is persisted on the printer and is set back to `0` when the filter is replaced
-  (`SET_PURIFIER FAN=inner WORK=0`), so it is a Gauge, not a Counter. The U1
-  touchscreen shows a filter replacement guide after 720 hours.
+- `klipper_snapmaker_purifier_inner_fan_work_time_seconds` is the filter timer. It
+  adds up inner fan run time from the Klipper reactor's monotonic clock, in seconds
+  ([`purifier.py#L372-L417`](https://github.com/Snapmaker/u1-klipper/blob/ec74215dee209a47fcde0f5db42894fd1d4f2532/klippy/extras/purifier.py#L372-L417)); external circulation does not use the
+  filter. The value is saved to `purifier.json` on the printer, so it survives
+  restarts ([`purifier.py#L140-L148`](https://github.com/Snapmaker/u1-klipper/blob/ec74215dee209a47fcde0f5db42894fd1d4f2532/klippy/extras/purifier.py#L140-L148)). It can be set to any value,
+  and is set back to `0` when the filter is replaced (`SET_PURIFIER FAN=inner WORK=0`,
+  [`purifier.py#L955`](https://github.com/Snapmaker/u1-klipper/blob/ec74215dee209a47fcde0f5db42894fd1d4f2532/klippy/extras/purifier.py#L955) and [`#L986-L989`](https://github.com/Snapmaker/u1-klipper/blob/ec74215dee209a47fcde0f5db42894fd1d4f2532/klippy/extras/purifier.py#L986-L989)), so it is a
+  Gauge, not a Counter.
+- Snapmaker recommends replacing the filter after 720 hours of internal circulation
+  ([Replacement Filter for U1 Top Cover](https://us.snapmaker.com/products/replacement-filter-for-u1-top-cover)).
+  This interval is not part of the Klipper object; the examples below use it as a
+  constant.
 - The timer counts run time only. It does not measure airflow or filter saturation.
 - If the top cover is unplugged, `klipper_snapmaker_purifier_power_detected` drops to `0` and
   the printer switches the purifier to `idle`.

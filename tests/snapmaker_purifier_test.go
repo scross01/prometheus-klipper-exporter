@@ -12,7 +12,14 @@ import (
 	"github.com/scross01/prometheus-klipper-exporter/collector"
 )
 
-func collectSnapmakerPurifierMetrics(t *testing.T, response []byte) map[string]*dto.Metric {
+type collectedMetric struct {
+	desc   string
+	metric *dto.Metric
+}
+
+// collectSnapmakerPurifierMetrics runs the snapmaker_purifier module against a test
+// server returning response, and returns the collected metrics keyed by fqName.
+func collectSnapmakerPurifierMetrics(t *testing.T, response []byte) map[string]collectedMetric {
 	t.Helper()
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusOK)
@@ -28,7 +35,7 @@ func collectSnapmakerPurifierMetrics(t *testing.T, response []byte) map[string]*
 		close(ch)
 	}()
 
-	metrics := make(map[string]*dto.Metric)
+	metrics := make(map[string]collectedMetric)
 	for metric := range ch {
 		var m dto.Metric
 		if err := metric.Write(&m); err != nil {
@@ -41,7 +48,7 @@ func collectSnapmakerPurifierMetrics(t *testing.T, response []byte) map[string]*
 		for end < len(desc) && desc[end] != '"' {
 			end++
 		}
-		metrics[desc[start:end]] = &m
+		metrics[desc[start:end]] = collectedMetric{desc: desc, metric: &m}
 	}
 	return metrics
 }
@@ -55,6 +62,37 @@ func TestSnapmakerPurifierMetrics(t *testing.T) {
 
 	metrics := collectSnapmakerPurifierMetrics(t, responseData)
 
+	if len(metrics) == 0 {
+		t.Fatal("No metrics were collected")
+	}
+
+	// Full descriptors (name, help text and labels)
+	expectedDescs := []string{
+		"Desc{fqName: \"klipper_snapmaker_purifier_power_detected\", help: \"Purifier (top cover) power detected (0/1)\", constLabels: {}, variableLabels: {}}",
+		"Desc{fqName: \"klipper_snapmaker_purifier_power_detect_voltage\", help: \"Purifier power detect pin voltage (presence signal, not power draw)\", constLabels: {}, variableLabels: {}}",
+		"Desc{fqName: \"klipper_snapmaker_purifier_mode\", help: \"Purifier mode (0=idle, 1=cool_chamber, 2=preheat_chamber, 3=hot_chamber)\", constLabels: {}, variableLabels: {}}",
+		"Desc{fqName: \"klipper_snapmaker_purifier_mode_info\", help: \"Purifier mode name (always 1)\", constLabels: {}, variableLabels: {mode}}",
+		"Desc{fqName: \"klipper_snapmaker_purifier_desired_chamber_temperature_celsius\", help: \"Purifier desired chamber temperature in celsius\", constLabels: {}, variableLabels: {}}",
+		"Desc{fqName: \"klipper_snapmaker_purifier_critical_chamber_temperature_celsius\", help: \"Purifier critical chamber temperature in celsius\", constLabels: {}, variableLabels: {}}",
+		"Desc{fqName: \"klipper_snapmaker_purifier_inner_fan_work_time_seconds\", help: \"Purifier inner (filter) fan accumulated run time in seconds, used for filter life\", constLabels: {}, variableLabels: {}}",
+		"Desc{fqName: \"klipper_snapmaker_purifier_inner_fan_rpm\", help: \"Purifier inner (filter) fan RPM\", constLabels: {}, variableLabels: {}}",
+		"Desc{fqName: \"klipper_snapmaker_purifier_inner_fan_speed\", help: \"Purifier inner (filter) fan speed (0-1)\", constLabels: {}, variableLabels: {}}",
+		"Desc{fqName: \"klipper_snapmaker_purifier_exhaust_fan_speed\", help: \"Purifier exhaust fan speed (0-1)\", constLabels: {}, variableLabels: {}}",
+	}
+	for _, want := range expectedDescs {
+		found := false
+		for _, m := range metrics {
+			if m.desc == want {
+				found = true
+				break
+			}
+		}
+		if !found {
+			t.Errorf("Expected metric %s not found", want)
+		}
+	}
+
+	// Values
 	expected := map[string]float64{
 		"klipper_snapmaker_purifier_power_detected":                       1,
 		"klipper_snapmaker_purifier_power_detect_voltage":                 2.6,
@@ -74,13 +112,13 @@ func TestSnapmakerPurifierMetrics(t *testing.T) {
 			t.Errorf("Expected metric %s not found", name)
 			continue
 		}
-		if got := m.GetGauge().GetValue(); got != value {
+		if got := m.metric.GetGauge().GetValue(); got != value {
 			t.Errorf("Metric %s = %v, want %v", name, got, value)
 		}
 	}
 
 	if m, ok := metrics["klipper_snapmaker_purifier_mode_info"]; ok {
-		labels := m.GetLabel()
+		labels := m.metric.GetLabel()
 		if len(labels) != 1 || labels[0].GetName() != "mode" || labels[0].GetValue() != "idle" {
 			t.Errorf("klipper_snapmaker_purifier_mode_info labels = %v, want mode=\"idle\"", labels)
 		}
