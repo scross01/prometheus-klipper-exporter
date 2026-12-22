@@ -41,6 +41,7 @@ export default withMermaid(defineConfig({
             { text: 'Printer Objects', link: '/metrics/printer-objects' },
             { text: 'Process Stats', link: '/metrics/process-stats' },
             { text: 'Server Info', link: '/metrics/server-info' },
+            { text: 'Snapmaker Purifier', link: '/metrics/snapmaker-purifier' },
             { text: 'Spoolman', link: '/metrics/spoolman' },
             { text: 'System Info', link: '/metrics/system-info' },
           ],

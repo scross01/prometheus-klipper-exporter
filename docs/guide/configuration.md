@@ -48,6 +48,7 @@ params:
     - query_endstops
     - mmu
     - cfs
+    - snapmaker_purifier
 ```
 
 If omitted, only the default modules are collected: `server_info`,
@@ -67,6 +68,7 @@ If omitted, only the default modules are collected: `server_info`,
 | `spoolman` | | Spoolman filament spool information, remaining/used weight and length |
 | `query_endstops` | ✓ | Endstop triggered state |
 | `server_info` | ✓ | Klippy connection state, loaded/failed components, Moonraker/API versions |
+| `snapmaker_purifier` | | Snapmaker U1 top cover purifier fans, mode and filter timer |
 | `system_info` | ✓ | System CPU count and service states |
 
 The `temperature` module was deprecated in v0.8.0 and removed in v0.14.0 —

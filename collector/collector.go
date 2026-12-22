@@ -239,6 +239,12 @@ func (c Collector) Collect(ch chan<- prometheus.Metric) {
 		c.collectCFS(ch)
 	}
 
+	// Snapmaker Purifier (U1 top cover) - native `purifier` object - only if present
+	if slices.Contains(c.modules, "snapmaker_purifier") {
+		log.Infof("Collecting snapmaker_purifier for %s", c.target)
+		c.collectSnapmakerPurifier(ch)
+	}
+
 	// Power Devices
 	if slices.Contains(c.modules, "device_power") {
 		log.Infof("Collecting device_power for %s", c.target)

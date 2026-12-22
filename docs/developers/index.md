@@ -17,6 +17,7 @@ Klipper Exporter.
 │   ├── network_stats.go            # /machine/proc_stats (network interfaces)
 │   ├── printer_object.go           # /printer/objects/query
 │   ├── process_stats.go            # /machine/proc_stats (CPU/memory)
+│   ├── snapmaker_purifier.go       # /printer/objects/query (Snapmaker U1 top cover purifier)
 │   ├── spoolman.go                # POST /server/spoolman/proxy → GET /v1/spool (Spoolman filament spools)
 │   ├── system_info.go              # /machine/system_info (CPU count and service states)
 │   └── mmu.go                      # /printer/objects/query (MMU objects)
