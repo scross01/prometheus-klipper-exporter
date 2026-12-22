@@ -1,9 +1,19 @@
 Change Log
 ==========
 
-Unreleased
-----------
-- Add optional `snapmaker_purifier` module for the Snapmaker U1 top cover, reading the native `purifier` Moonraker object. Adds `klipper_snapmaker_purifier_power_detected`, `klipper_snapmaker_purifier_power_detect_voltage`, `klipper_snapmaker_purifier_mode`, `klipper_snapmaker_purifier_mode_info`, `klipper_snapmaker_purifier_desired_chamber_temperature_celsius`, `klipper_snapmaker_purifier_critical_chamber_temperature_celsius`, `klipper_snapmaker_purifier_inner_fan_speed`, `klipper_snapmaker_purifier_inner_fan_rpm`, `klipper_snapmaker_purifier_inner_fan_work_time_seconds`, and `klipper_snapmaker_purifier_exhaust_fan_speed` metrics
+v0.18.0
+-------
+
+- Add the optional `snapmaker_purifier` module for the Snapmaker U1 top cover
+  ([#64](https://github.com/scross01/prometheus-klipper-exporter/pull/64)).
+  Its [10 metrics](https://github.com/scross01/prometheus-klipper-exporter/blob/v0.18.0/docs/metrics/snapmaker-purifier.md) report power detection and voltage, operating mode, chamber
+  temperature targets, fan speeds, inner fan RPM and filter run time.
+- Update `github.com/klauspost/compress` from 1.18.7 to 1.20.2 and Vite
+  from 8.3.5 to 8.4.4 for the documentation site.
+- Add CI checks for Go formatting, `go vet` and race-enabled tests.
+  Update `make test` to run all packages with the race detector.
+  Restrict GitHub Pages deployment to the upstream repository.
+- Add automated review guidelines in `REVIEW.md` and format the Spoolman tests.
 
 v0.17.0
 -------
