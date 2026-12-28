@@ -46,6 +46,7 @@ type PrinterObjectStatus struct {
 	ControllerFans     map[string]PrinterObjectFan
 	HeaterFans         map[string]PrinterObjectFan
 	FilamentSensors    map[string]PrinterObjectFilamentSensor
+	Extruders          map[string]PrinterObjectExtruder
 	GenericHeaters     map[string]PrinterObjectHeater
 	TmcSensors         map[string]PrinterObjectTmc
 }
@@ -89,19 +90,25 @@ type PrinterObjectToolhead struct {
 	SquareCornerVelocity float64 `json:"square_corner_velocity"`
 	HomedAxes            string  `json:"homed_axes"`
 	Stalls               float64 `json:"stalls"`
+	Extruder             string  `json:"extruder"`
 }
 
-const toolheadQuery string = "toolhead=print_time,estimated_print_time,max_velocity,max_accel,max_accel_to_decel,square_corner_velocity,homed_axes,stalls"
+const toolheadQuery string = "toolhead=print_time,estimated_print_time,max_velocity,max_accel,max_accel_to_decel,square_corner_velocity,homed_axes,stalls,extruder"
 
 type PrinterObjectExtruder struct {
-	Temperature     float64 `json:"temperature"`
-	Target          float64 `json:"target"`
-	Power           float64 `json:"power"`
-	PressureAdvance float64 `json:"pressure_advance"`
-	SmoothTime      float64 `json:"smooth_time"`
+	Temperature     float64 `json:"temperature" mapstructure:"temperature"`
+	Target          float64 `json:"target" mapstructure:"target"`
+	Power           float64 `json:"power" mapstructure:"power"`
+	PressureAdvance float64 `json:"pressure_advance" mapstructure:"pressure_advance"`
+	SmoothTime      float64 `json:"smooth_time" mapstructure:"smooth_time"`
 }
 
 const extruderQuery string = "extruder"
+
+// extruderRegex matches the primary `extruder` object and additional extruders
+// (`extruder1`, `extruder2`, ...) on multi-extruder printers (IDEX, toolchangers).
+// It does not match `extruder_stepper` objects, which have no heater.
+var extruderRegex = regexp.MustCompile(`^extruder([1-9][0-9]*)?$`)
 
 type PrinterObjectHeaterBed struct {
 	Temperature float64 `json:"temperature"`
@@ -268,6 +275,7 @@ func (f *PrinterObjectStatus) UnmarshalJSON(bs []byte) (err error) {
 		filamentSensors := make(map[string]PrinterObjectFilamentSensor)
 		genericHeaters := make(map[string]PrinterObjectHeater)
 		tmcSensors := make(map[string]PrinterObjectTmc)
+		extruders := make(map[string]PrinterObjectExtruder)
 		for k, v := range m {
 			// find mcus
 			mcuMatch := mcuRegex.FindStringSubmatch(k)
@@ -334,6 +342,11 @@ func (f *PrinterObjectStatus) UnmarshalJSON(bs []byte) (err error) {
 				mapstructure.Decode(v, &value)
 				tmcSensors[k] = value
 			}
+			if extruderRegex.MatchString(k) {
+				value := PrinterObjectExtruder{}
+				mapstructure.Decode(v, &value)
+				extruders[k] = value
+			}
 		}
 		f.Mcus = microcontrollers
 		f.EnvironmentSensors = environmentSensors
@@ -347,6 +360,7 @@ func (f *PrinterObjectStatus) UnmarshalJSON(bs []byte) (err error) {
 		f.FilamentSensors = filamentSensors
 		f.GenericHeaters = genericHeaters
 		f.TmcSensors = tmcSensors
+		f.Extruders = extruders
 	}
 	return err
 }
@@ -373,16 +387,18 @@ var (
 	customFilamentSensors    map[string][][]string = make(map[string][][]string)
 	customGenericHeaters     map[string][]string   = make(map[string][]string)
 	customTmcSensors         map[string][]string   = make(map[string][]string)
+	customExtruders          map[string][]string   = make(map[string][]string)
 )
 
 // fetchCustomSensors queries klipper for the complete list and printer objects and
 // returns the subset of `temperature_sensor`, `temperature_fan`, `output_pin`,
-// `fan_generic`, `controller_fan`, and `filament_*_sensor` objects that have custom names.
-func (c Collector) fetchCustomSensors() (*[]string, *[]string, *[]string, *[]string, *[]string, *[]string, *[]string, *[]string, *[]string, *[][]string, *[]string, *[]string, error) {
+// `fan_generic`, `controller_fan`, and `filament_*_sensor` objects that have custom names,
+// plus any additional `extruderN` objects on multi-extruder printers.
+func (c Collector) fetchCustomSensors() (*[]string, *[]string, *[]string, *[]string, *[]string, *[]string, *[]string, *[]string, *[]string, *[][]string, *[]string, *[]string, *[]string, error) {
 	var response PrinterObjectsList
 	if err := c.fetchFromMoonraker("/printer/objects/list", &response); err != nil {
 		log.Error(err)
-		return nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, err
+		return nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, err
 	}
 
 	microcontrollers := []string{}
@@ -397,6 +413,7 @@ func (c Collector) fetchCustomSensors() (*[]string, *[]string, *[]string, *[]str
 	filamentSensors := [][]string{}
 	genericHeaters := []string{}
 	tmcSensors := []string{}
+	extruders := []string{}
 	for o := range response.Result.Objects {
 		// find mcus
 		mcuMatch := mcuRegex.FindStringSubmatch(response.Result.Objects[o])
@@ -459,9 +476,13 @@ func (c Collector) fetchCustomSensors() (*[]string, *[]string, *[]string, *[]str
 			// We need full name as the stepper type is part of the name
 			tmcSensors = append(tmcSensors, response.Result.Objects[o])
 		}
+		// find additional extruders (the primary `extruder` is always queried)
+		if response.Result.Objects[o] != "extruder" && extruderRegex.MatchString(response.Result.Objects[o]) {
+			extruders = append(extruders, response.Result.Objects[o])
+		}
 	}
 
-	return &microcontrollers, &environmentSensors, &temperatureSensors, &temperatureFans, &temperatureProbes, &outputPins, &genericFans, &controllerFans, &heaterFans, &filamentSensors, &genericHeaters, &tmcSensors, nil
+	return &microcontrollers, &environmentSensors, &temperatureSensors, &temperatureFans, &temperatureProbes, &outputPins, &genericFans, &controllerFans, &heaterFans, &filamentSensors, &genericHeaters, &tmcSensors, &extruders, nil
 }
 
 func (c Collector) fetchMoonrakerPrinterObjects() (*PrinterObjectResponse, error) {
@@ -475,12 +496,12 @@ func (c Collector) fetchMoonrakerPrinterObjects() (*PrinterObjectResponse, error
 	customSensorsMu.Unlock()
 
 	if !ok {
-		mcus, te, ts, tf, tp, op, gf, cf, hf, fs, gh, tmc, err := c.fetchCustomSensors()
+		mcus, te, ts, tf, tp, op, gf, cf, hf, fs, gh, tmc, ex, err := c.fetchCustomSensors()
 		if err != nil {
 			log.Error(err)
 			return nil, err
 		}
-		log.Infof("Found custom sensors: %+v %+v %+v %+v %+v %+v %+v %+v %+v %+v %+v", mcus, te, ts, tf, tp, op, gf, cf, hf, fs, gh)
+		log.Infof("Found custom sensors: %+v %+v %+v %+v %+v %+v %+v %+v %+v %+v %+v %+v", mcus, te, ts, tf, tp, op, gf, cf, hf, fs, gh, ex)
 
 		customSensorsMu.Lock()
 		if _, ok := customTemperatureSensors[c.target]; !ok {
@@ -496,6 +517,7 @@ func (c Collector) fetchMoonrakerPrinterObjects() (*PrinterObjectResponse, error
 			customFilamentSensors[c.target] = *fs
 			customGenericHeaters[c.target] = *gh
 			customTmcSensors[c.target] = *tmc
+			customExtruders[c.target] = *ex
 		}
 		customSensorsMu.Unlock()
 	}
@@ -542,6 +564,9 @@ func (c Collector) fetchMoonrakerPrinterObjects() (*PrinterObjectResponse, error
 	}
 	for tmc := range customTmcSensors[c.target] {
 		customSensorsQuery += "&" + strings.ReplaceAll(customTmcSensors[c.target][tmc], " ", "%20")
+	}
+	for ex := range customExtruders[c.target] {
+		customSensorsQuery += "&" + customExtruders[c.target][ex]
 	}
 
 	urlPath := "/printer/objects/query" +
@@ -736,6 +761,7 @@ func (c Collector) collectPrinterObjects(ch chan<- prometheus.Metric) {
 		emitStateInfoMetric(ch, "klipper_toolhead_homed_axes_info", "A homed axis on the toolhead.", "axis", string(axis))
 	}
 	c.emitCounter(ch, "klipper_toolhead_stalls_total", "Total number of toolhead stalls.", result.Result.Status.Toolhead.Stalls)
+	emitStateInfoMetric(ch, "klipper_toolhead_active_extruder_info", "The extruder currently active on the toolhead.", "extruder", result.Result.Status.Toolhead.Extruder)
 
 	// extruder
 	c.emitGauge(ch, "klipper_extruder_temperature", "Klipper extruder temperature.", result.Result.Status.Extruder.Temperature)
@@ -743,6 +769,22 @@ func (c Collector) collectPrinterObjects(ch chan<- prometheus.Metric) {
 	c.emitGauge(ch, "klipper_extruder_power", "Klipper extruder power.", result.Result.Status.Extruder.Power)
 	c.emitGauge(ch, "klipper_extruder_pressure_advance", "Klipper extruder pressure advance.", result.Result.Status.Extruder.PressureAdvance)
 	c.emitGauge(ch, "klipper_extruder_smooth_time", "Klipper extruder smooth time.", result.Result.Status.Extruder.SmoothTime)
+
+	// all extruders (extruder, extruder1, ...), labeled by Klipper object name
+	extruderLabels := []string{"extruder"}
+	extrudersTemperature := prometheus.NewDesc("klipper_extruders_temperature", "Current temperature of the extruder.", extruderLabels, nil)
+	extrudersTarget := prometheus.NewDesc("klipper_extruders_target", "Target temperature of the extruder.", extruderLabels, nil)
+	extrudersPower := prometheus.NewDesc("klipper_extruders_power", "Heater power of the extruder (0-1).", extruderLabels, nil)
+	extrudersPressureAdvance := prometheus.NewDesc("klipper_extruders_pressure_advance", "Pressure advance of the extruder.", extruderLabels, nil)
+	extrudersSmoothTime := prometheus.NewDesc("klipper_extruders_smooth_time", "Pressure advance smooth time of the extruder.", extruderLabels, nil)
+	for name, e := range result.Result.Status.Extruders {
+		extruderName := GetValidLabelName(name)
+		ch <- prometheus.MustNewConstMetric(extrudersTemperature, prometheus.GaugeValue, e.Temperature, extruderName)
+		ch <- prometheus.MustNewConstMetric(extrudersTarget, prometheus.GaugeValue, e.Target, extruderName)
+		ch <- prometheus.MustNewConstMetric(extrudersPower, prometheus.GaugeValue, e.Power, extruderName)
+		ch <- prometheus.MustNewConstMetric(extrudersPressureAdvance, prometheus.GaugeValue, e.PressureAdvance, extruderName)
+		ch <- prometheus.MustNewConstMetric(extrudersSmoothTime, prometheus.GaugeValue, e.SmoothTime, extruderName)
+	}
 
 	// heater_bed
 	c.emitGauge(ch, "klipper_heater_bed_temperature", "Klipper heater bed temperature.", result.Result.Status.HeaterBed.Temperature)

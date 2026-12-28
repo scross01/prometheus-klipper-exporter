@@ -1,6 +1,18 @@
 Change Log
 ==========
 
+Unreleased
+----------
+
+- Add multi-extruder support to the `printer_objects` module for IDEX and toolchanger
+  printers. Additional `extruder1`..`extruderN` objects are discovered at startup and
+  every extruder is exported with an `extruder` label as `klipper_extruders_temperature`,
+  `klipper_extruders_target`, `klipper_extruders_power`, `klipper_extruders_pressure_advance`
+  and `klipper_extruders_smooth_time`. The unlabeled `klipper_extruder_*` metrics are
+  unchanged and still report the primary `extruder` only.
+- Add `klipper_toolhead_active_extruder_info` reporting the extruder active on the toolhead.
+- Add an Extruder Temperatures panel to the Klipper Temperatures dashboards.
+
 v0.18.0
 -------
 

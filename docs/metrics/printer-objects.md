@@ -68,6 +68,16 @@ Note: `bme280` covers the humidity-reporting BME280/BME680 chips; temperature/pr
 | `klipper_extruder_smooth_time` | Gauge | Pressure advance smooth time |
 | `klipper_extruder_target` | Gauge | Target extruder temperature |
 | `klipper_extruder_temperature` | Gauge | Current extruder temperature |
+| `klipper_extruders_power` | Gauge | Heater power (0–1) per extruder, with `extruder` label |
+| `klipper_extruders_pressure_advance` | Gauge | Pressure advance value per extruder, with `extruder` label |
+| `klipper_extruders_smooth_time` | Gauge | Pressure advance smooth time per extruder, with `extruder` label |
+| `klipper_extruders_target` | Gauge | Target temperature per extruder, with `extruder` label |
+| `klipper_extruders_temperature` | Gauge | Current temperature per extruder, with `extruder` label |
+
+The unlabeled `klipper_extruder_*` metrics report the primary `extruder` object only. The
+`klipper_extruders_*` metrics report every extruder (`extruder`, `extruder1`, `extruder2`, ...)
+on multi-extruder printers such as IDEX and toolchangers, labeled by the Klipper object name.
+Additional extruders are discovered at startup.
 
 ---
 
@@ -291,6 +301,7 @@ Labels: `sensor`
 
 | Metric | Type | Description |
 |--------|------|-------------|
+| `klipper_toolhead_active_extruder_info` | Gauge=1 | The extruder currently active on the toolhead, with `extruder` label |
 | `klipper_toolhead_estimated_print_time` | Gauge | Estimated total print time (seconds) |
 | `klipper_toolhead_homed_axes_info` | Gauge=1 | A homed axis with `axis` label |
 | `klipper_toolhead_max_accel` | Gauge | Maximum acceleration (mm/s²) |
@@ -315,6 +326,9 @@ Labels: `sensor`
 ```promql
 # Current extruder temperature
 klipper_extruder_temperature
+
+# Temperature of the active extruder on a multi-extruder printer
+klipper_extruders_temperature * on(extruder) group_left klipper_toolhead_active_extruder_info
 
 # Bed heating to target
 klipper_heater_bed_temperature / klipper_heater_bed_target
