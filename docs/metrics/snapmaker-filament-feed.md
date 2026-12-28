@@ -6,7 +6,7 @@ with the `filament_feed <name>` objects.
 
 Collects metrics from the `filament_feed` Klipper objects that drive the **Snapmaker
 U1** filament feeders. The objects are defined in Snapmaker's Klipper fork
-([`klippy/extras/filament_feed.py`](https://github.com/Snapmaker/u1-klipper/blob/main/klippy/extras/filament_feed.py)).
+([`klippy/extras/filament_feed.py`](https://github.com/Snapmaker/u1-klipper/blob/ec74215dee209a47fcde0f5db42894fd1d4f2532/klippy/extras/filament_feed.py)).
 The U1 has two feeders, `filament_feed left` and `filament_feed right`, and each one
 drives two filament channels.
 
@@ -16,12 +16,12 @@ drives two filament channels.
 config options
 ([`filament_feed.py#L396-L399`](https://github.com/Snapmaker/u1-klipper/blob/ec74215dee209a47fcde0f5db42894fd1d4f2532/klippy/extras/filament_feed.py#L396-L399)),
 so it matches the toolhead number: channel `0` feeds the toolhead Klipper calls
-`extruder`, channel `1` feeds `extruder1`, and so on. The metrics carry it as the
-`channel` label, and the feeder name as the `feed` label.
+`extruder`, channel `1` feeds `extruder1`, and so on. All metrics carry it as the
+`channel` label. The feeder channel metrics also carry the feeder name as the `feed` label.
 
 The filament configured on each channel (vendor, material, color) comes from the
 Snapmaker `print_task_config` object
-([`klippy/extras/print_task_config.py`](https://github.com/Snapmaker/u1-klipper/blob/main/klippy/extras/print_task_config.py)),
+([`klippy/extras/print_task_config.py`](https://github.com/Snapmaker/u1-klipper/blob/ec74215dee209a47fcde0f5db42894fd1d4f2532/klippy/extras/print_task_config.py)),
 which the module reads in the same request.
 
 The module lists the printer objects on every scrape to find the `filament_feed`
@@ -101,7 +101,7 @@ klipper_snapmaker_filament_feed_channel_state_info{state="load_finish"}
 # Channels reporting an error
 klipper_snapmaker_filament_feed_channel_error_info{error!="ok"}
 
-# Configured filament of the channels that have filament loaded
+# Configured filament of the channels with filament present at the feeder
 klipper_snapmaker_filament_feed_filament_info
   * on(job, instance, channel) group_left max by (job, instance, channel) (klipper_snapmaker_filament_feed_filament_detected == 1)
 ```

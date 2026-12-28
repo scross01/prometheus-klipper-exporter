@@ -220,13 +220,14 @@ Creality Filament System (CFS) metrics for K2-class printers (native `box` and
 
 Snapmaker U1 filament feeder metrics (native `filament_feed <name>` objects; the module
 name adds the `snapmaker_` prefix intentionally) and the configured filament from
-`print_task_config`. 7 metrics, labeled by `channel`:
+`print_task_config`. 7 metrics: the feeder metrics are labeled by `feed` and `channel`,
+the configured filament metrics by `channel`:
 
 | Category | Metrics |
 |----------|---------|
 | Presence | `klipper_snapmaker_filament_feed_filament_detected`, `klipper_snapmaker_filament_feed_module_present` |
 | Channel state | `klipper_snapmaker_filament_feed_auto_mode_enabled`, `klipper_snapmaker_filament_feed_channel_state_info{state="..."}`, `klipper_snapmaker_filament_feed_channel_error_info{error="..."}` |
-| Configured filament | `klipper_snapmaker_filament_feed_filament_info{vendor="...",material="...",sub_type="...",color="..."}`, `klipper_snapmaker_filament_feed_filament_official` |
+| Configured filament | `klipper_snapmaker_filament_feed_filament_info{channel="...",vendor="...",material="...",sub_type="...",color="..."}`, `klipper_snapmaker_filament_feed_filament_official{channel="..."}` |
 
 [Full reference →](./snapmaker-filament-feed)
 

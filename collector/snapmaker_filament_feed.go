@@ -33,6 +33,7 @@ package collector
 
 import (
 	"encoding/json"
+	"net/url"
 	"strconv"
 	"strings"
 
@@ -99,7 +100,7 @@ func (c Collector) collectSnapmakerFilamentFeed(ch chan<- prometheus.Metric) {
 
 	query := make([]string, 0, len(names)+1)
 	for _, name := range names {
-		query = append(query, "filament_feed%20"+name)
+		query = append(query, url.QueryEscape(snapmakerFilamentFeedPrefix+name))
 	}
 	query = append(query, snapmakerPrintTaskConfigQuery)
 	var result SnapmakerFilamentFeedResponse

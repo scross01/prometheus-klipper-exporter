@@ -87,7 +87,7 @@ func TestSnapmakerFilamentFeedMetrics(t *testing.T) {
 
 	series, query := collectSnapmakerFilamentFeed(t, objects, responseData)
 
-	if query != "filament_feed%20left&filament_feed%20right&print_task_config=filament_vendor,filament_type,filament_sub_type,filament_color_rgba,filament_official" {
+	if query != "filament_feed+left&filament_feed+right&print_task_config=filament_vendor,filament_type,filament_sub_type,filament_color_rgba,filament_official" {
 		t.Errorf("Unexpected query %q", query)
 	}
 
@@ -183,7 +183,7 @@ func TestSnapmakerFilamentFeedMissingFields(t *testing.T) {
 }
 
 // TestSnapmakerFilamentFeedUnsetFilament verifies that channels still at the
-// print_task_config factory default (`NONE`) emit no filament info, and that a missing
+// print_task_config factory default (`NONE`) emit no filament info, and that an empty
 // print_task_config object leaves the feeder metrics intact.
 func TestSnapmakerFilamentFeedUnsetFilament(t *testing.T) {
 	response := []byte(`{"result": {"status": {
@@ -221,6 +221,6 @@ func TestSnapmakerFilamentFeedUnsetFilament(t *testing.T) {
 	noConfig := []byte(`{"result": {"status": {"filament_feed left": {"extruder0": {"filament_detected": true}}, "print_task_config": {}}}}`)
 	series, _ = collectSnapmakerFilamentFeed(t, []string{"filament_feed left"}, noConfig)
 	if len(series) != 1 || !strings.Contains(series[0].desc, "filament_detected") {
-		t.Errorf("Expected only the filament_detected metric without print_task_config, got %+v", series)
+		t.Errorf("Expected only the filament_detected metric with an empty print_task_config, got %+v", series)
 	}
 }
