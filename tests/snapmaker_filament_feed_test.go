@@ -87,7 +87,7 @@ func TestSnapmakerFilamentFeedMetrics(t *testing.T) {
 
 	series, query := collectSnapmakerFilamentFeed(t, objects, responseData)
 
-	if query != "filament_feed%20left&filament_feed%20right" {
+	if query != "filament_feed%20left&filament_feed%20right&print_task_config=filament_vendor,filament_type,filament_sub_type,filament_color_rgba,filament_official" {
 		t.Errorf("Unexpected query %q", query)
 	}
 
@@ -97,6 +97,8 @@ func TestSnapmakerFilamentFeedMetrics(t *testing.T) {
 		"klipper_snapmaker_filament_feed_auto_mode_enabled":  `Desc{fqName: "klipper_snapmaker_filament_feed_auto_mode_enabled", help: "Automatic filament loading enabled for the channel (0/1)", constLabels: {}, variableLabels: {feed,channel}}`,
 		"klipper_snapmaker_filament_feed_channel_state_info": `Desc{fqName: "klipper_snapmaker_filament_feed_channel_state_info", help: "Feeder channel state (always 1)", constLabels: {}, variableLabels: {feed,channel,state}}`,
 		"klipper_snapmaker_filament_feed_channel_error_info": "Desc{fqName: \"klipper_snapmaker_filament_feed_channel_error_info\", help: \"Feeder channel error, `ok` when there is none (always 1)\", constLabels: {}, variableLabels: {feed,channel,error}}",
+		"klipper_snapmaker_filament_feed_filament_info":      `Desc{fqName: "klipper_snapmaker_filament_feed_filament_info", help: "Filament configured for the channel, from the spool RFID tag or the printer screen (always 1)", constLabels: {}, variableLabels: {channel,vendor,material,sub_type,color}}`,
+		"klipper_snapmaker_filament_feed_filament_official":  `Desc{fqName: "klipper_snapmaker_filament_feed_filament_official", help: "Channel filament identified as an official Snapmaker spool by its RFID tag (0/1)", constLabels: {}, variableLabels: {channel}}`,
 	}
 
 	// metric name -> "feed/channel[/extra]" -> value
@@ -113,11 +115,10 @@ func TestSnapmakerFilamentFeedMetrics(t *testing.T) {
 			continue
 		}
 		key := s.labels["feed"] + "/" + s.labels["channel"]
-		if v, ok := s.labels["state"]; ok {
-			key += "/" + v
-		}
-		if v, ok := s.labels["error"]; ok {
-			key += "/" + v
+		for _, l := range []string{"state", "error", "vendor", "material", "sub_type", "color"} {
+			if v, ok := s.labels[l]; ok {
+				key += "/" + v
+			}
 		}
 		if got[name] == nil {
 			got[name] = make(map[string]float64)
@@ -135,6 +136,12 @@ func TestSnapmakerFilamentFeedMetrics(t *testing.T) {
 		"klipper_snapmaker_filament_feed_channel_error_info": {
 			"left/0/ok": 1, "left/1/ok": 1, "right/2/ok": 1, "right/3/ok": 1,
 		},
+		// print_task_config keeps the configured filament after the spool is removed (channel 2)
+		"klipper_snapmaker_filament_feed_filament_info": {
+			"/0/Snapmaker/PETG/HF/FFFFFF": 1, "/1/Snapmaker/PETG/HF/8C9099": 1,
+			"/2/Generic/PLA//000000": 1, "/3/Snapmaker/PLA/SnapSpeed/6F4C2F": 1,
+		},
+		"klipper_snapmaker_filament_feed_filament_official": {"/0": 0, "/1": 0, "/2": 0, "/3": 0},
 	}
 	for name, wantSeries := range want {
 		if len(got[name]) != len(wantSeries) {
@@ -172,5 +179,48 @@ func TestSnapmakerFilamentFeedMissingFields(t *testing.T) {
 	s := series[0]
 	if !strings.Contains(s.desc, "klipper_snapmaker_filament_feed_filament_detected") || s.labels["feed"] != "left" || s.labels["channel"] != "0" || s.value != 0 {
 		t.Errorf("Unexpected metric %+v", s)
+	}
+}
+
+// TestSnapmakerFilamentFeedUnsetFilament verifies that channels still at the
+// print_task_config factory default (`NONE`) emit no filament info, and that a missing
+// print_task_config object leaves the feeder metrics intact.
+func TestSnapmakerFilamentFeedUnsetFilament(t *testing.T) {
+	response := []byte(`{"result": {"status": {
+		"filament_feed left": {"extruder0": {"filament_detected": true}},
+		"print_task_config": {
+			"filament_vendor": ["NONE", "Generic"],
+			"filament_type": ["NONE", "PLA"],
+			"filament_sub_type": ["NONE", "NONE"],
+			"filament_color_rgba": ["FFFFFFFF", "ff0000ff"],
+			"filament_official": [false, true]
+		}
+	}}}`)
+	series, _ := collectSnapmakerFilamentFeed(t, []string{"filament_feed left"}, response)
+
+	var info, official []filamentFeedSeries
+	for _, s := range series {
+		switch {
+		case strings.Contains(s.desc, `"klipper_snapmaker_filament_feed_filament_info"`):
+			info = append(info, s)
+		case strings.Contains(s.desc, `"klipper_snapmaker_filament_feed_filament_official"`):
+			official = append(official, s)
+		}
+	}
+	if len(info) != 1 {
+		t.Fatalf("Expected 1 filament_info series, got %d: %+v", len(info), info)
+	}
+	l := info[0].labels
+	if l["channel"] != "1" || l["vendor"] != "Generic" || l["material"] != "PLA" || l["sub_type"] != "" || l["color"] != "FF0000" {
+		t.Errorf("Unexpected filament_info labels %v", l)
+	}
+	if len(official) != 1 || official[0].labels["channel"] != "1" || official[0].value != 1 {
+		t.Errorf("Unexpected filament_official %+v", official)
+	}
+
+	noConfig := []byte(`{"result": {"status": {"filament_feed left": {"extruder0": {"filament_detected": true}}, "print_task_config": {}}}}`)
+	series, _ = collectSnapmakerFilamentFeed(t, []string{"filament_feed left"}, noConfig)
+	if len(series) != 1 || !strings.Contains(series[0].desc, "filament_detected") {
+		t.Errorf("Expected only the filament_detected metric without print_task_config, got %+v", series)
 	}
 }

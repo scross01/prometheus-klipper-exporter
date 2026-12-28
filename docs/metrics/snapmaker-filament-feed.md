@@ -19,6 +19,11 @@ so it matches the toolhead number: channel `0` feeds the toolhead Klipper calls
 `extruder`, channel `1` feeds `extruder1`, and so on. The metrics carry it as the
 `channel` label, and the feeder name as the `feed` label.
 
+The filament configured on each channel (vendor, material, color) comes from the
+Snapmaker `print_task_config` object
+([`klippy/extras/print_task_config.py`](https://github.com/Snapmaker/u1-klipper/blob/main/klippy/extras/print_task_config.py)),
+which the module reads in the same request.
+
 The module lists the printer objects on every scrape to find the `filament_feed`
 objects. On printers without them it emits nothing and logs nothing above debug level.
 
@@ -47,6 +52,27 @@ different object from another vendor or a future upstream module.
 | `klipper_snapmaker_filament_feed_auto_mode_enabled` | Gauge | `feed`, `channel` | Automatic filament loading enabled (0/1), the inverse of `disable_auto` |
 | `klipper_snapmaker_filament_feed_channel_state_info` | Gauge=1 | `feed`, `channel`, `state` | Feeder channel state |
 | `klipper_snapmaker_filament_feed_channel_error_info` | Gauge=1 | `feed`, `channel`, `error` | Feeder channel error, `ok` when there is none |
+| `klipper_snapmaker_filament_feed_filament_info` | Gauge=1 | `channel`, `vendor`, `material`, `sub_type`, `color` | Filament configured for the channel. `color` is the `RRGGBB` hex value |
+| `klipper_snapmaker_filament_feed_filament_official` | Gauge | `channel` | Filament identified as an official Snapmaker spool by its RFID tag (0/1) |
+
+### Configured filament
+
+`klipper_snapmaker_filament_feed_filament_info` reports the `filament_vendor`,
+`filament_type`, `filament_sub_type` and `filament_color_rgba` lists of
+`print_task_config`, indexed by channel. The values come from the spool's RFID tag when
+it is an official Snapmaker spool, and are otherwise entered on the printer screen
+([`print_task_config.py#L314-L362`](https://github.com/Snapmaker/u1-klipper/blob/ec74215dee209a47fcde0f5db42894fd1d4f2532/klippy/extras/print_task_config.py#L314-L362)).
+They are saved on the printer and are only replaced by the next RFID read or edit, so
+they **remain after the spool is removed**. Combine them with
+`klipper_snapmaker_filament_feed_filament_detected` to tell a loaded channel from the
+last spool that was in it.
+
+Channels still at the factory default (`NONE`,
+[`print_task_config.py#L25-L30`](https://github.com/Snapmaker/u1-klipper/blob/ec74215dee209a47fcde0f5db42894fd1d4f2532/klippy/extras/print_task_config.py#L25-L30))
+are not reported. `print_task_config` also has a `filament_exist` list, which is not
+exported: it checks the filament motion sensor first
+([`print_task_config.py#L503-L527`](https://github.com/Snapmaker/u1-klipper/blob/ec74215dee209a47fcde0f5db42894fd1d4f2532/klippy/extras/print_task_config.py#L503-L527)),
+so it reads true on an empty channel.
 
 ### Channel states and errors
 
@@ -74,4 +100,8 @@ klipper_snapmaker_filament_feed_channel_state_info{state="load_finish"}
 
 # Channels reporting an error
 klipper_snapmaker_filament_feed_channel_error_info{error!="ok"}
+
+# Configured filament of the channels that have filament loaded
+klipper_snapmaker_filament_feed_filament_info
+  * on(channel) group_left max by (channel) (klipper_snapmaker_filament_feed_filament_detected == 1)
 ```

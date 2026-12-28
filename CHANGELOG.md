@@ -11,6 +11,9 @@ Unreleased
   `klipper_snapmaker_filament_feed_auto_mode_enabled`,
   `klipper_snapmaker_filament_feed_channel_state_info` and
   `klipper_snapmaker_filament_feed_channel_error_info`, labeled by `feed` and `channel`.
+  Also adds `klipper_snapmaker_filament_feed_filament_info` (vendor, material, subtype
+  and color) and `klipper_snapmaker_filament_feed_filament_official` per channel from
+  the `print_task_config` object.
 
 v0.18.0
 -------

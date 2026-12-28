@@ -69,7 +69,7 @@ If omitted, only the default modules are collected: `server_info`,
 | `spoolman` | | Spoolman filament spool information, remaining/used weight and length |
 | `query_endstops` | ✓ | Endstop triggered state |
 | `server_info` | ✓ | Klippy connection state, loaded/failed components, Moonraker/API versions |
-| `snapmaker_filament_feed` | | Snapmaker U1 filament feeder presence and channel state |
+| `snapmaker_filament_feed` | | Snapmaker U1 filament feeder presence, channel state and configured filament |
 | `snapmaker_purifier` | | Snapmaker U1 top cover purifier fans, mode and filter timer |
 | `system_info` | ✓ | System CPU count and service states |
 

@@ -19,9 +19,21 @@ package collector
 // an empty channel, because a motion sensor only clears that flag after a runout
 // while extruding.
 //
+// The filament on each channel (vendor, material, color) is read from the Snapmaker
+// `print_task_config` object, which keeps one entry per channel in index order:
+// https://github.com/Snapmaker/u1-klipper/blob/ec74215dee209a47fcde0f5db42894fd1d4f2532/klippy/extras/print_task_config.py
+// The values come from the spool's RFID tag (official spools) or are entered on the
+// printer screen. They are saved and only replaced by the next RFID read or edit, so they
+// remain after a spool is removed: pair them with `filament_detected` for presence.
+// Channels still at the factory default (`NONE`) are skipped. `filament_exist` from the
+// same object is not exported, because it checks the motion sensor first and so reads
+// true on an empty channel.
+//
 // Fields are pointers so absent values are skipped rather than reported as 0.
 
 import (
+	"encoding/json"
+	"strconv"
 	"strings"
 
 	"github.com/prometheus/client_golang/prometheus"
@@ -30,10 +42,24 @@ import (
 
 const snapmakerFilamentFeedPrefix = "filament_feed "
 
+const snapmakerPrintTaskConfigQuery = "print_task_config=filament_vendor,filament_type,filament_sub_type,filament_color_rgba,filament_official"
+
+// snapmakerFilamentUnset is the value print_task_config uses for a channel that has
+// never been configured.
+const snapmakerFilamentUnset = "NONE"
+
 type SnapmakerFilamentFeedResponse struct {
 	Result struct {
-		Status map[string]map[string]SnapmakerFilamentFeedChannel `json:"status"`
+		Status map[string]json.RawMessage `json:"status"`
 	} `json:"result"`
+}
+
+type SnapmakerPrintTaskConfig struct {
+	FilamentVendor    []string `json:"filament_vendor"`
+	FilamentType      []string `json:"filament_type"`
+	FilamentSubType   []string `json:"filament_sub_type"`
+	FilamentColorRGBA []string `json:"filament_color_rgba"`
+	FilamentOfficial  []bool   `json:"filament_official"`
 }
 
 type SnapmakerFilamentFeedChannel struct {
@@ -71,10 +97,11 @@ func (c Collector) collectSnapmakerFilamentFeed(ch chan<- prometheus.Metric) {
 		return
 	}
 
-	query := make([]string, 0, len(names))
+	query := make([]string, 0, len(names)+1)
 	for _, name := range names {
 		query = append(query, "filament_feed%20"+name)
 	}
+	query = append(query, snapmakerPrintTaskConfigQuery)
 	var result SnapmakerFilamentFeedResponse
 	if err := c.fetchFromMoonraker("/printer/objects/query?"+strings.Join(query, "&"), &result); err != nil {
 		log.Errorf("Failed to fetch snapmaker_filament_feed data: %v", err)
@@ -88,7 +115,15 @@ func (c Collector) collectSnapmakerFilamentFeed(ch chan<- prometheus.Metric) {
 	stateDesc := prometheus.NewDesc("klipper_snapmaker_filament_feed_channel_state_info", "Feeder channel state (always 1)", []string{"feed", "channel", "state"}, nil)
 	errorDesc := prometheus.NewDesc("klipper_snapmaker_filament_feed_channel_error_info", "Feeder channel error, `ok` when there is none (always 1)", []string{"feed", "channel", "error"}, nil)
 
-	for object, channels := range result.Result.Status {
+	for object, raw := range result.Result.Status {
+		if !strings.HasPrefix(object, snapmakerFilamentFeedPrefix) {
+			continue
+		}
+		var channels map[string]SnapmakerFilamentFeedChannel
+		if err := json.Unmarshal(raw, &channels); err != nil {
+			log.Errorf("Failed to parse %s: %v", object, err)
+			continue
+		}
 		feed := GetValidLabelName(strings.TrimPrefix(object, snapmakerFilamentFeedPrefix))
 		for key, v := range channels {
 			if !strings.HasPrefix(key, "extruder") {
@@ -113,6 +148,47 @@ func (c Collector) collectSnapmakerFilamentFeed(ch chan<- prometheus.Metric) {
 			if v.ChannelError != nil && *v.ChannelError != "" {
 				ch <- prometheus.MustNewConstMetric(errorDesc, prometheus.GaugeValue, 1, feed, channel, *v.ChannelError)
 			}
+		}
+	}
+
+	if raw, ok := result.Result.Status["print_task_config"]; ok {
+		var cfg SnapmakerPrintTaskConfig
+		if err := json.Unmarshal(raw, &cfg); err != nil {
+			log.Errorf("Failed to parse print_task_config: %v", err)
+			return
+		}
+		c.emitSnapmakerFilamentInfo(ch, cfg)
+	}
+}
+
+// emitSnapmakerFilamentInfo exports the configured filament for each channel.
+func (c Collector) emitSnapmakerFilamentInfo(ch chan<- prometheus.Metric, cfg SnapmakerPrintTaskConfig) {
+	infoDesc := prometheus.NewDesc("klipper_snapmaker_filament_feed_filament_info",
+		"Filament configured for the channel, from the spool RFID tag or the printer screen (always 1)",
+		[]string{"channel", "vendor", "material", "sub_type", "color"}, nil)
+	officialDesc := prometheus.NewDesc("klipper_snapmaker_filament_feed_filament_official",
+		"Channel filament identified as an official Snapmaker spool by its RFID tag (0/1)",
+		[]string{"channel"}, nil)
+
+	for i, material := range cfg.FilamentType {
+		if material == "" || material == snapmakerFilamentUnset {
+			continue
+		}
+		channel := strconv.Itoa(i)
+		vendor, subType, color := "", "", ""
+		if i < len(cfg.FilamentVendor) && cfg.FilamentVendor[i] != snapmakerFilamentUnset {
+			vendor = cfg.FilamentVendor[i]
+		}
+		if i < len(cfg.FilamentSubType) && cfg.FilamentSubType[i] != snapmakerFilamentUnset {
+			subType = cfg.FilamentSubType[i]
+		}
+		if i < len(cfg.FilamentColorRGBA) && len(cfg.FilamentColorRGBA[i]) >= 6 {
+			// RRGGBBAA; the alpha channel is dropped
+			color = strings.ToUpper(cfg.FilamentColorRGBA[i][:6])
+		}
+		ch <- prometheus.MustNewConstMetric(infoDesc, prometheus.GaugeValue, 1, channel, vendor, material, subType, color)
+		if i < len(cfg.FilamentOfficial) {
+			ch <- prometheus.MustNewConstMetric(officialDesc, prometheus.GaugeValue, boolToFloat64(cfg.FilamentOfficial[i]), channel)
 		}
 	}
 }

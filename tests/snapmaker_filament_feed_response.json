@@ -40,6 +40,38 @@
           "channel_error_state": "none",
           "channel_action_state": "load_finish"
         }
+      },
+      "print_task_config": {
+        "filament_vendor": [
+          "Snapmaker",
+          "Snapmaker",
+          "Generic",
+          "Snapmaker"
+        ],
+        "filament_type": [
+          "PETG",
+          "PETG",
+          "PLA",
+          "PLA"
+        ],
+        "filament_sub_type": [
+          "HF",
+          "HF",
+          "",
+          "SnapSpeed"
+        ],
+        "filament_color_rgba": [
+          "FFFFFFFF",
+          "8C9099FF",
+          "000000FF",
+          "6F4C2FFF"
+        ],
+        "filament_official": [
+          false,
+          false,
+          false,
+          false
+        ]
       }
     }
   }
