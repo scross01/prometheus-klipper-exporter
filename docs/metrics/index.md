@@ -18,6 +18,7 @@ Exporter. Each metric module links to a detailed reference page.
 | `process_stats` | ✓ | [`/machine/proc_stats`](../metrics/process-stats) | 11 |
 | `query_endstops` | ✓ | [`/printer/query_endstops`](../metrics/printer-objects#query_endstops) | 1 |
 | `server_info` | ✓ | [`/server/info`](../metrics/server-info) | 6 |
+| `snapmaker_filament_feed` | | [`/printer/objects/query`](../metrics/snapmaker-filament-feed) | 5 |
 | `snapmaker_purifier` | | [`/printer/objects/query`](../metrics/snapmaker-purifier) | 10 |
 | `spoolman` | | [`/server/spoolman/status`, `POST /server/spoolman/proxy` → `GET /v1/spool`](../metrics/spoolman) | 8 |
 | `system_info` | ✓ | [`/machine/system_info`](../metrics/system-info) | 4 |
@@ -214,6 +215,18 @@ Creality Filament System (CFS) metrics for K2-class printers (native `box` and
 | Filament rack | `klipper_cfs_rack_loaded_info{material="...",color="..."}`, `klipper_cfs_rack_velocity` |
 
 [Full reference →](./cfs)
+
+### `snapmaker_filament_feed`
+
+Snapmaker U1 filament feeder metrics (native `filament_feed <name>` objects; the module
+name adds the `snapmaker_` prefix intentionally). 5 metrics, labeled by `feed` and `channel`:
+
+| Category | Metrics |
+|----------|---------|
+| Presence | `klipper_snapmaker_filament_feed_filament_detected`, `klipper_snapmaker_filament_feed_module_present` |
+| Channel state | `klipper_snapmaker_filament_feed_auto_mode_enabled`, `klipper_snapmaker_filament_feed_channel_state_info{state="..."}`, `klipper_snapmaker_filament_feed_channel_error_info{error="..."}` |
+
+[Full reference →](./snapmaker-filament-feed)
 
 ### `snapmaker_purifier`
 

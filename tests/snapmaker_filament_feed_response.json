@@ -1,0 +1,46 @@
+{
+  "result": {
+    "status": {
+      "filament_feed left": {
+        "extruder1": {
+          "module_exist": true,
+          "filament_detected": true,
+          "disable_auto": false,
+          "channel_state": "load_finish",
+          "channel_error": "ok",
+          "channel_error_state": "none",
+          "channel_action_state": "load_finish"
+        },
+        "extruder0": {
+          "module_exist": true,
+          "filament_detected": true,
+          "disable_auto": false,
+          "channel_state": "load_finish",
+          "channel_error": "ok",
+          "channel_error_state": "none",
+          "channel_action_state": "load_finish"
+        }
+      },
+      "filament_feed right": {
+        "extruder2": {
+          "module_exist": true,
+          "filament_detected": false,
+          "disable_auto": false,
+          "channel_state": "wait_insert",
+          "channel_error": "ok",
+          "channel_error_state": "none",
+          "channel_action_state": "none"
+        },
+        "extruder3": {
+          "module_exist": true,
+          "filament_detected": true,
+          "disable_auto": false,
+          "channel_state": "load_finish",
+          "channel_error": "ok",
+          "channel_error_state": "none",
+          "channel_action_state": "load_finish"
+        }
+      }
+    }
+  }
+}

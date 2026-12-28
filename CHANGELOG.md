@@ -1,6 +1,17 @@
 Change Log
 ==========
 
+Unreleased
+----------
+
+- Add the optional `snapmaker_filament_feed` module for the Snapmaker U1 filament
+  feeders, reading the native `filament_feed <name>` Moonraker objects. Adds
+  `klipper_snapmaker_filament_feed_filament_detected`,
+  `klipper_snapmaker_filament_feed_module_present`,
+  `klipper_snapmaker_filament_feed_auto_mode_enabled`,
+  `klipper_snapmaker_filament_feed_channel_state_info` and
+  `klipper_snapmaker_filament_feed_channel_error_info`, labeled by `feed` and `channel`.
+
 v0.18.0
 -------
 
