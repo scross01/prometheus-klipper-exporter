@@ -75,9 +75,10 @@ Note: `bme280` covers the humidity-reporting BME280/BME680 chips; temperature/pr
 | `klipper_extruders_temperature` | Gauge | Current temperature per extruder, with `extruder` label |
 
 The unlabeled `klipper_extruder_*` metrics report the primary `extruder` object only. The
-`klipper_extruders_*` metrics report every extruder (`extruder`, `extruder1`, `extruder2`, ...)
-on multi-extruder printers such as IDEX and toolchangers, labeled by the Klipper object name.
-Additional extruders are discovered at startup.
+`klipper_extruders_*` metrics report every extruder, labeled by the Klipper object name. On a
+single-extruder printer that is one series with `extruder="extruder"`; multi-extruder printers
+such as IDEX and toolchangers add `extruder1`, `extruder2`, ... Additional extruders are
+discovered at startup.
 
 ---
 
@@ -328,7 +329,7 @@ Labels: `sensor`
 klipper_extruder_temperature
 
 # Temperature of the active extruder on a multi-extruder printer
-klipper_extruders_temperature * on(extruder) group_left klipper_toolhead_active_extruder_info
+klipper_extruders_temperature * on(job, instance, extruder) group_left klipper_toolhead_active_extruder_info
 
 # Bed heating to target
 klipper_heater_bed_temperature / klipper_heater_bed_target

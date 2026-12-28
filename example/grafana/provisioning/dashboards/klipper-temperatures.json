@@ -750,7 +750,7 @@
         },
         "overrides": [
           {
-            "matcher": { "id": "byRegex", "options": ".* Power" },
+            "matcher": { "id": "byRegexp", "options": ".* Power" },
             "properties": [
               { "id": "custom.axisPlacement", "value": "right" },
               { "id": "unit", "value": "percentunit" },

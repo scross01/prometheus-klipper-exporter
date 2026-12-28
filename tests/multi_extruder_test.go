@@ -140,9 +140,15 @@ func TestMultiExtruderMetrics(t *testing.T) {
 	if got := labelValues(metrics["klipper_extruders_power"], "extruder")["extruder3"]; got != 0.43 {
 		t.Errorf("klipper_extruders_power{extruder=\"extruder3\"} = %v, want 0.43", got)
 	}
-	for _, name := range []string{"klipper_extruders_pressure_advance", "klipper_extruders_smooth_time"} {
-		if n := len(metrics[name]); n != 4 {
-			t.Errorf("%s: got %d series, want 4", name, n)
+	for name, want := range map[string]float64{"klipper_extruders_pressure_advance": 0.02, "klipper_extruders_smooth_time": 0.04} {
+		got := labelValues(metrics[name], "extruder")
+		if len(got) != len(wantTemps) {
+			t.Errorf("%s: got %v, want %d series", name, got, len(wantTemps))
+		}
+		for extruder := range wantTemps {
+			if v, ok := got[extruder]; !ok || v != want {
+				t.Errorf("%s{extruder=%q} = %v (present=%v), want %v", name, extruder, v, ok, want)
+			}
 		}
 	}
 
