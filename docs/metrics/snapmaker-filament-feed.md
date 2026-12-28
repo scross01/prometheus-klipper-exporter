@@ -103,5 +103,5 @@ klipper_snapmaker_filament_feed_channel_error_info{error!="ok"}
 
 # Configured filament of the channels that have filament loaded
 klipper_snapmaker_filament_feed_filament_info
-  * on(channel) group_left max by (channel) (klipper_snapmaker_filament_feed_filament_detected == 1)
+  * on(job, instance, channel) group_left max by (job, instance, channel) (klipper_snapmaker_filament_feed_filament_detected == 1)
 ```
