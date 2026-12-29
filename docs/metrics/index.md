@@ -227,7 +227,7 @@ the configured filament metrics by `channel`:
 |----------|---------|
 | Presence | `klipper_snapmaker_filament_feed_filament_detected`, `klipper_snapmaker_filament_feed_module_present` |
 | Channel state | `klipper_snapmaker_filament_feed_auto_mode_enabled`, `klipper_snapmaker_filament_feed_channel_state_info{state="..."}`, `klipper_snapmaker_filament_feed_channel_error_info{error="..."}` |
-| Configured filament | `klipper_snapmaker_filament_feed_filament_info{channel="...",vendor="...",material="...",sub_type="...",color="..."}`, `klipper_snapmaker_filament_feed_filament_official{channel="..."}` |
+| Configured filament | `klipper_snapmaker_filament_feed_filament_info{channel="...",vendor="...",material="...",sub_type="...",color="..."}`, `klipper_snapmaker_filament_feed_filament_official{channel="..."}` (when RFID status is known) |
 
 [Full reference →](./snapmaker-filament-feed)
 

@@ -53,7 +53,7 @@ different object from another vendor or a future upstream module.
 | `klipper_snapmaker_filament_feed_channel_state_info` | Gauge=1 | `feed`, `channel`, `state` | Feeder channel state |
 | `klipper_snapmaker_filament_feed_channel_error_info` | Gauge=1 | `feed`, `channel`, `error` | Feeder channel error, `ok` when there is none |
 | `klipper_snapmaker_filament_feed_filament_info` | Gauge=1 | `channel`, `vendor`, `material`, `sub_type`, `color` | Filament configured for the channel. `color` is the `RRGGBB` hex value |
-| `klipper_snapmaker_filament_feed_filament_official` | Gauge | `channel` | Filament identified as an official Snapmaker spool by its RFID tag (0/1) |
+| `klipper_snapmaker_filament_feed_filament_official` | Gauge | `channel` | Filament identified as an official Snapmaker spool by its RFID tag (0/1). Omitted when the status is missing or null. |
 
 ### Configured filament
 

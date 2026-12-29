@@ -224,3 +224,25 @@ func TestSnapmakerFilamentFeedUnsetFilament(t *testing.T) {
 		t.Errorf("Expected only the filament_detected metric with an empty print_task_config, got %+v", series)
 	}
 }
+
+func TestSnapmakerFilamentFeedNullOfficial(t *testing.T) {
+	response := []byte(`{"result":{"status":{"print_task_config":{
+		"filament_type":["PLA","PETG","ABS"],
+		"filament_official":[null,false,true]
+	}}}}`)
+	series, _ := collectSnapmakerFilamentFeed(t, []string{"filament_feed left"}, response)
+	want := map[string]float64{"1": 0, "2": 1}
+	for _, s := range series {
+		if !strings.Contains(s.desc, "filament_official") {
+			continue
+		}
+		channel := s.labels["channel"]
+		if value, ok := want[channel]; !ok || value != s.value {
+			t.Errorf("Unexpected filament_official for channel %s: %v", channel, s.value)
+		}
+		delete(want, channel)
+	}
+	if len(want) != 0 {
+		t.Errorf("Missing filament_official metrics: %v", want)
+	}
+}

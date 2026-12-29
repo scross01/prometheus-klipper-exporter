@@ -2,34 +2,14 @@ package collector
 
 // Snapmaker Filament Feed collector (Snapmaker U1 filament feeders)
 // https://github.com/Snapmaker/u1-klipper/blob/ec74215dee209a47fcde0f5db42894fd1d4f2532/klippy/extras/filament_feed.py
-//
-// The module and metric names use `snapmaker_filament_feed` while the Klipper objects
-// are named `filament_feed <name>` (`filament_feed left` and `filament_feed right` on
-// the U1). This is intentional: `filament_feed` is defined by Snapmaker's Klipper fork,
-// not upstream Klipper, so the vendor prefix avoids clashing with a different object
-// from another vendor or a future upstream module.
-//
 // Each feeder drives two channels. get_status() returns one entry per channel, keyed
 // `extruder<N>` where N is the 0-based filament channel from the `filament_ch_1` /
 // `filament_ch_2` config options (so `extruder0` is the toolhead Klipper calls
 // `extruder`). N is exported as the `channel` label, matching the toolhead number.
-//
 // The feeder's `filament_detected` is the reliable filament presence signal on the U1:
 // the `filament_motion_sensor eN_filament` objects report `filament_detected: true` on
 // an empty channel, because a motion sensor only clears that flag after a runout
 // while extruding.
-//
-// The filament on each channel (vendor, material, color) is read from the Snapmaker
-// `print_task_config` object, which keeps one entry per channel in index order:
-// https://github.com/Snapmaker/u1-klipper/blob/ec74215dee209a47fcde0f5db42894fd1d4f2532/klippy/extras/print_task_config.py
-// The values come from the spool's RFID tag (official spools) or are entered on the
-// printer screen. They are saved and only replaced by the next RFID read or edit, so they
-// remain after a spool is removed: pair them with `filament_detected` for presence.
-// Channels still at the factory default (`NONE`) are skipped. `filament_exist` from the
-// same object is not exported, because it checks the motion sensor first and so reads
-// true on an empty channel.
-//
-// Fields are pointers so absent values are skipped rather than reported as 0.
 
 import (
 	"encoding/json"
@@ -55,12 +35,14 @@ type SnapmakerFilamentFeedResponse struct {
 	} `json:"result"`
 }
 
+// Channel settings persist after spool removal. Use the feeder for presence.
+// https://github.com/Snapmaker/u1-klipper/blob/ec74215dee209a47fcde0f5db42894fd1d4f2532/klippy/extras/print_task_config.py
 type SnapmakerPrintTaskConfig struct {
 	FilamentVendor    []string `json:"filament_vendor"`
 	FilamentType      []string `json:"filament_type"`
 	FilamentSubType   []string `json:"filament_sub_type"`
 	FilamentColorRGBA []string `json:"filament_color_rgba"`
-	FilamentOfficial  []bool   `json:"filament_official"`
+	FilamentOfficial  []*bool  `json:"filament_official"`
 }
 
 type SnapmakerFilamentFeedChannel struct {
@@ -98,6 +80,7 @@ func (c Collector) collectSnapmakerFilamentFeed(ch chan<- prometheus.Metric) {
 		return
 	}
 
+	log.Infof("Collecting snapmaker_filament_feed for %s", c.target)
 	query := make([]string, 0, len(names)+1)
 	for _, name := range names {
 		query = append(query, url.QueryEscape(snapmakerFilamentFeedPrefix+name))
@@ -188,8 +171,8 @@ func (c Collector) emitSnapmakerFilamentInfo(ch chan<- prometheus.Metric, cfg Sn
 			color = strings.ToUpper(cfg.FilamentColorRGBA[i][:6])
 		}
 		ch <- prometheus.MustNewConstMetric(infoDesc, prometheus.GaugeValue, 1, channel, vendor, material, subType, color)
-		if i < len(cfg.FilamentOfficial) {
-			ch <- prometheus.MustNewConstMetric(officialDesc, prometheus.GaugeValue, boolToFloat64(cfg.FilamentOfficial[i]), channel)
+		if i < len(cfg.FilamentOfficial) && cfg.FilamentOfficial[i] != nil {
+			ch <- prometheus.MustNewConstMetric(officialDesc, prometheus.GaugeValue, boolToFloat64(*cfg.FilamentOfficial[i]), channel)
 		}
 	}
 }
