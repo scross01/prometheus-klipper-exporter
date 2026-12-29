@@ -1,0 +1,78 @@
+{
+  "result": {
+    "status": {
+      "filament_feed left": {
+        "extruder1": {
+          "module_exist": true,
+          "filament_detected": true,
+          "disable_auto": false,
+          "channel_state": "load_finish",
+          "channel_error": "ok",
+          "channel_error_state": "none",
+          "channel_action_state": "load_finish"
+        },
+        "extruder0": {
+          "module_exist": true,
+          "filament_detected": true,
+          "disable_auto": false,
+          "channel_state": "load_finish",
+          "channel_error": "ok",
+          "channel_error_state": "none",
+          "channel_action_state": "load_finish"
+        }
+      },
+      "filament_feed right": {
+        "extruder2": {
+          "module_exist": true,
+          "filament_detected": false,
+          "disable_auto": false,
+          "channel_state": "wait_insert",
+          "channel_error": "ok",
+          "channel_error_state": "none",
+          "channel_action_state": "none"
+        },
+        "extruder3": {
+          "module_exist": true,
+          "filament_detected": true,
+          "disable_auto": false,
+          "channel_state": "load_finish",
+          "channel_error": "ok",
+          "channel_error_state": "none",
+          "channel_action_state": "load_finish"
+        }
+      },
+      "print_task_config": {
+        "filament_vendor": [
+          "Snapmaker",
+          "Snapmaker",
+          "Generic",
+          "Snapmaker"
+        ],
+        "filament_type": [
+          "PETG",
+          "PETG",
+          "PLA",
+          "PLA"
+        ],
+        "filament_sub_type": [
+          "HF",
+          "HF",
+          "",
+          "SnapSpeed"
+        ],
+        "filament_color_rgba": [
+          "FFFFFFFF",
+          "8C9099FF",
+          "000000FF",
+          "6F4C2FFF"
+        ],
+        "filament_official": [
+          false,
+          false,
+          false,
+          false
+        ]
+      }
+    }
+  }
+}

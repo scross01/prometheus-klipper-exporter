@@ -17,6 +17,7 @@ Klipper Exporter.
 │   ├── network_stats.go            # /machine/proc_stats (network interfaces)
 │   ├── printer_object.go           # /printer/objects/query
 │   ├── process_stats.go            # /machine/proc_stats (CPU/memory)
+│   ├── snapmaker_filament_feed.go  # /printer/objects/query (Snapmaker U1 filament feeders)
 │   ├── snapmaker_purifier.go       # /printer/objects/query (Snapmaker U1 top cover purifier)
 │   ├── spoolman.go                # POST /server/spoolman/proxy → GET /v1/spool (Spoolman filament spools)
 │   ├── system_info.go              # /machine/system_info (CPU count and service states)
@@ -175,9 +176,14 @@ loaded from `test/grafana/provisioning/dashboards/`. They are available at
 | **Klipper Print Status** | Print progress & history | G-code progress, file position, filament used, timeline, history stats |
 | **Klipper Hardware** | MCU, fans, pins, TMC, Device Power | MCU task/RTT/I/O, fan speeds/RPMs, output pins, filament sensors, TMC drivers, power device status |
 | **Klipper MMU** | Multi-Material Unit | Gate/tool state, encoder data, filament status, toolchange tracking |
+| **Klipper Snapmaker U1** | Filament feeders | Filament detection, module presence, automatic loading, state, errors, saved filament and RFID status |
 
 The dashboards use `job` and `instance` template variables. For the test
 environment select `job=klipper` and `instance=virtual-klipper:7125`.
+
+The Snapmaker U1 dashboard requires a U1 target with the
+[`snapmaker_filament_feed`](../metrics/snapmaker-filament-feed) module enabled.
+The virtual printer has no U1 feeders and will not appear in its selectors.
 
 Each dashboard can also be imported manually into another Grafana instance from
 the JSON files in `test/grafana/provisioning/dashboards/`. The JSON uses a

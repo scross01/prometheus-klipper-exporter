@@ -4,6 +4,16 @@ Change Log
 Unreleased
 ----------
 
+- Add the optional `snapmaker_filament_feed` module for the Snapmaker U1 filament
+  feeders, reading the native `filament_feed <name>` Moonraker objects. Adds
+  `klipper_snapmaker_filament_feed_filament_detected`,
+  `klipper_snapmaker_filament_feed_module_present`,
+  `klipper_snapmaker_filament_feed_auto_mode_enabled`,
+  `klipper_snapmaker_filament_feed_channel_state_info` and
+  `klipper_snapmaker_filament_feed_channel_error_info`, labeled by `feed` and `channel`.
+  Also adds `klipper_snapmaker_filament_feed_filament_info` (vendor, material, subtype
+  and color) and `klipper_snapmaker_filament_feed_filament_official` per channel from
+  the `print_task_config` object.
 - Add multi-extruder support to the `printer_objects` module for IDEX and toolchanger
   printers. The exporter discovers additional extruders on the first scrape of each
   printer. Each tool, including the primary extruder, gets an `extruder` label on
