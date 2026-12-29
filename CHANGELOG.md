@@ -1,8 +1,8 @@
 Change Log
 ==========
 
-Unreleased
-----------
+v0.19.0
+-------
 
 - Add the optional `snapmaker_filament_feed` module for the Snapmaker U1 filament
   feeders, reading the native `filament_feed <name>` Moonraker objects. Adds
