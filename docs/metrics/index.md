@@ -14,7 +14,7 @@ Exporter. Each metric module links to a detailed reference page.
 | `job_queue` | ✓ | [`/server/job_queue/status`](../metrics/job-queue) | 2 |
 | `mmu` | | [`/printer/objects/query`](../metrics/mmu) | 50+ |
 | `network_stats` | | [`/machine/proc_stats`](../metrics/network-stats) | 9 |
-| `printer_objects` | | [`/printer/objects/query`](../metrics/printer-objects) | 96+ |
+| `printer_objects` | | [`/printer/objects/query`](../metrics/printer-objects) | 102+ |
 | `process_stats` | ✓ | [`/machine/proc_stats`](../metrics/process-stats) | 11 |
 | `query_endstops` | ✓ | [`/printer/query_endstops`](../metrics/printer-objects#query_endstops) | 1 |
 | `server_info` | ✓ | [`/server/info`](../metrics/server-info) | 6 |
@@ -156,6 +156,7 @@ default modules are enabled: `server_info`, `process_stats`, `job_queue`, `syste
 | `display_status` | `klipper_print_gcode_progress` | |
 | `environment_sensor` | `klipper_environment_sensor_humidity` | `sensor`, `sensor_type` |
 | `extruder` | `klipper_extruder_power`, `klipper_extruder_pressure_advance`, `klipper_extruder_smooth_time`, `klipper_extruder_target`, `klipper_extruder_temperature` | |
+| `extruder`, `extruder1`, ... | `klipper_extruders_power`, `klipper_extruders_pressure_advance`, `klipper_extruders_smooth_time`, `klipper_extruders_target`, `klipper_extruders_temperature` | `extruder` (requires a valid temperature reading) |
 | `fan` | `klipper_fan_rpm`, `klipper_fan_speed` | |
 | `filament_sensor` | `klipper_filament_sensor_detected`, `klipper_filament_sensor_enabled` | `sensor` |
 | `gcode` | `klipper_gcode_extrude_factor`, `klipper_gcode_position_e`, `klipper_gcode_position_x`, `klipper_gcode_position_y`, `klipper_gcode_position_z`, `klipper_gcode_speed_factor`, `klipper_gcode_speed` | |
@@ -174,7 +175,7 @@ default modules are enabled: `server_info`, `process_stats`, `job_queue`, `syste
 | `temperature_probe` | `klipper_temperature_probe_temperature`, `klipper_temperature_probe_measured_max_temp`, `klipper_temperature_probe_measured_min_temp`, `klipper_temperature_probe_estimated_expansion` | `probe` |
 | `temperature_sensor` | `klipper_temperature_sensor_temperature`, `klipper_temperature_sensor_measured_max_temp`, `klipper_temperature_sensor_measured_min_temp` | `sensor` |
 | `tmc_sensor` | `klipper_tmc_sensor_enabled`, `klipper_tmc_sensor_run_current`, `klipper_tmc_sensor_temperature` | `sensor` |
-| `toolhead` | `klipper_toolhead_estimated_print_time`, `klipper_toolhead_homed_axes_info`, `klipper_toolhead_max_accel`, `klipper_toolhead_max_accel_to_decel`, `klipper_toolhead_max_velocity`, `klipper_toolhead_print_time`, `klipper_toolhead_square_corner_velocity`, `klipper_toolhead_stalls_total` | |
+| `toolhead` | `klipper_toolhead_active_extruder_info{extruder="..."}`, `klipper_toolhead_estimated_print_time`, `klipper_toolhead_homed_axes_info`, `klipper_toolhead_max_accel`, `klipper_toolhead_max_accel_to_decel`, `klipper_toolhead_max_velocity`, `klipper_toolhead_print_time`, `klipper_toolhead_square_corner_velocity`, `klipper_toolhead_stalls_total` | |
 | `virtual_sdcard` | `klipper_print_file_position`, `klipper_print_file_progress` | |
 
 [Full reference →](./printer-objects)

@@ -171,7 +171,7 @@ loaded from `test/grafana/provisioning/dashboards/`. They are available at
 | Dashboard | Focus | Key Metrics |
 |-----------|-------|-------------|
 | **Klipper System** | System health | CPU, memory, uptime, network, disk, job queue, Moonraker process, service states |
-| **Klipper Temperatures** | Temperature monitoring | Extruder, bed, sensors, temperature fans, probes, generic heaters |
+| **Klipper Temperatures** | Temperature monitoring | Extruder, bed, sensors, temperature fans, probes, generic heaters, all extruders |
 | **Klipper Print Status** | Print progress & history | G-code progress, file position, filament used, timeline, history stats |
 | **Klipper Hardware** | MCU, fans, pins, TMC, Device Power | MCU task/RTT/I/O, fan speeds/RPMs, output pins, filament sensors, TMC drivers, power device status |
 | **Klipper MMU** | Multi-Material Unit | Gate/tool state, encoder data, filament status, toolchange tracking |
