@@ -6,18 +6,31 @@ on:
 
 concurrency:
   group: release-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 permissions:
   contents: write
   id-token: write
   attestations: write
+  actions: read
 
 jobs:
   validate:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Verify tag commit is on main
+        run: |
+          git fetch origin main
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "ERROR: tag $GITHUB_REF_NAME points to commit $GITHUB_SHA, which is not on main"
+            exit 1
+          fi
+          echo "Commit $GITHUB_SHA is on main"
 
       - name: Verify version.txt matches tag
         run: |
@@ -37,10 +50,51 @@ jobs:
           fi
           echo "CHANGELOG.md has section for $VERSION"
 
+      - name: Wait for other CI workflows to pass on main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          workflows=(test.yml docs.yml docker-publish.yml)
+          for workflow in "${workflows[@]}"; do
+            echo "Checking $workflow on main for commit $GITHUB_SHA"
+            deadline=$((SECONDS + 600))
+            while true; do
+              run=$(gh run list \
+                --workflow "$workflow" \
+                --commit "$GITHUB_SHA" \
+                --branch main \
+                --event push \
+                --limit 1 \
+                --json status,conclusion)
+              status=$(printf '%s' "$run" | jq -r '.[0].status // empty')
+              conclusion=$(printf '%s' "$run" | jq -r '.[0].conclusion // empty')
+              if [ "$status" = "completed" ]; then
+                if [ "$conclusion" = "success" ]; then
+                  echo "$workflow passed on main"
+                  break
+                fi
+                echo "ERROR: $workflow concluded '$conclusion' for commit $GITHUB_SHA"
+                exit 1
+              fi
+              if [ -n "$status" ]; then
+                echo "$workflow is $status; waiting..."
+              else
+                echo "No main-branch run found for $workflow yet; waiting..."
+              fi
+              if [ "$SECONDS" -ge "$deadline" ]; then
+                echo "ERROR: timed out waiting for $workflow on commit $GITHUB_SHA"
+                exit 1
+              fi
+              sleep 10
+            done
+          done
+
   build:
     needs: validate
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     strategy:
+      fail-fast: true
       matrix:
         include:
           - name: rpi-armv7
@@ -68,9 +122,9 @@ jobs:
             goarch: amd64
             goarm: ''
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7.0.1
 
-      - uses: actions/setup-go@v6.4.0
+      - uses: actions/setup-go@v7.1.0
         with:
           go-version: '1.25'
           cache: true
@@ -94,7 +148,7 @@ jobs:
           go build -o "build/$BINARY" .
 
       - name: Upload artifact
-        uses: actions/upload-artifact@v7.0.1
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: binary-${{ matrix.name }}
           path: build/
@@ -103,11 +157,12 @@ jobs:
   release:
     needs: build
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7.0.1
 
       - name: Download all build artifacts
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@v8.0.2
         with:
           path: build/release-${{ github.ref_name }}
           merge-multiple: true
@@ -116,7 +171,7 @@ jobs:
         run: ls -la build/release-${{ github.ref_name }}/
 
       - name: Generate artifact attestations
-        uses: actions/attest@v4.1.0
+        uses: actions/attest@v4.2.2
         with:
           subject-path: build/release-${{ github.ref_name }}/*
 
@@ -132,13 +187,12 @@ jobs:
             found { if (NF > 0) in_content=1; if (in_content) print }
           ' CHANGELOG.md > /tmp/release-notes.md
 
-      - name: Create draft release
+      - name: Publish release
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           VERSION="${GITHUB_REF_NAME}"
           gh release create "$VERSION" \
             --title="$VERSION" \
-            --draft \
             --notes-file /tmp/release-notes.md \
             build/release-${VERSION}/*
