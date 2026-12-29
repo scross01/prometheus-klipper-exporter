@@ -12,12 +12,14 @@ permissions:
   contents: write
   id-token: write
   attestations: write
-  actions: read
 
 jobs:
   validate:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    permissions:
+      contents: read
+      actions: read
     steps:
       - uses: actions/checkout@v7.0.1
         with:
@@ -55,9 +57,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           workflows=(test.yml docs.yml docker-publish.yml)
+          deadline=$((SECONDS + 600))
           for workflow in "${workflows[@]}"; do
             echo "Checking $workflow on main for commit $GITHUB_SHA"
-            deadline=$((SECONDS + 600))
             while true; do
               run=$(gh run list \
                 --workflow "$workflow" \
@@ -65,7 +67,7 @@ jobs:
                 --branch main \
                 --event push \
                 --limit 1 \
-                --json status,conclusion)
+                --json status,conclusion) || run=''
               status=$(printf '%s' "$run" | jq -r '.[0].status // empty')
               conclusion=$(printf '%s' "$run" | jq -r '.[0].conclusion // empty')
               if [ "$status" = "completed" ]; then
@@ -79,7 +81,7 @@ jobs:
               if [ -n "$status" ]; then
                 echo "$workflow is $status; waiting..."
               else
-                echo "No main-branch run found for $workflow yet; waiting..."
+                echo "No main-branch run found for $workflow yet, or the query failed; waiting..."
               fi
               if [ "$SECONDS" -ge "$deadline" ]; then
                 echo "ERROR: timed out waiting for $workflow on commit $GITHUB_SHA"
