@@ -287,7 +287,7 @@
           "unit": "celsius"
         },
         "overrides": [
-          { "matcher": { "id": "byRegexp", "options": ".* Power" }, "properties": [ { "id": "custom.axisPlacement", "value": "right" }, { "id": "unit", "value": "percentunit" }, { "id": "max", "value": 1 }, { "id": "color", "value": { "fixedColor": "light-red", "mode": "fixed" } }, { "id": "custom.fillOpacity", "value": 30 } ] }
+          { "matcher": { "id": "byRegexp", "options": ".* Power" }, "properties": [ { "id": "custom.axisPlacement", "value": "right" }, { "id": "unit", "value": "percentunit" }, { "id": "max", "value": 1 }, { "id": "custom.fillOpacity", "value": 30 } ] }
         ]
       },
       "gridPos": { "h": 8, "w": 24, "x": 0, "y": 34 },

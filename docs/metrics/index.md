@@ -156,7 +156,7 @@ default modules are enabled: `server_info`, `process_stats`, `job_queue`, `syste
 | `display_status` | `klipper_print_gcode_progress` | |
 | `environment_sensor` | `klipper_environment_sensor_humidity` | `sensor`, `sensor_type` |
 | `extruder` | `klipper_extruder_power`, `klipper_extruder_pressure_advance`, `klipper_extruder_smooth_time`, `klipper_extruder_target`, `klipper_extruder_temperature` | |
-| `extruder`, `extruder1`, ... | `klipper_extruders_power`, `klipper_extruders_pressure_advance`, `klipper_extruders_smooth_time`, `klipper_extruders_target`, `klipper_extruders_temperature` | `extruder` |
+| `extruder`, `extruder1`, ... | `klipper_extruders_power`, `klipper_extruders_pressure_advance`, `klipper_extruders_smooth_time`, `klipper_extruders_target`, `klipper_extruders_temperature` | `extruder` (requires a valid temperature reading) |
 | `fan` | `klipper_fan_rpm`, `klipper_fan_speed` | |
 | `filament_sensor` | `klipper_filament_sensor_detected`, `klipper_filament_sensor_enabled` | `sensor` |
 | `gcode` | `klipper_gcode_extrude_factor`, `klipper_gcode_position_e`, `klipper_gcode_position_x`, `klipper_gcode_position_y`, `klipper_gcode_position_z`, `klipper_gcode_speed_factor`, `klipper_gcode_speed` | |

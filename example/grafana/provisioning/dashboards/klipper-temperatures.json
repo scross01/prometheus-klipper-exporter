@@ -755,7 +755,6 @@
               { "id": "custom.axisPlacement", "value": "right" },
               { "id": "unit", "value": "percentunit" },
               { "id": "max", "value": 1 },
-              { "id": "color", "value": { "fixedColor": "light-red", "mode": "fixed" } },
               { "id": "custom.fillOpacity", "value": 30 }
             ]
           }

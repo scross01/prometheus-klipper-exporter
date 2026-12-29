@@ -252,10 +252,15 @@ func parseFanType(prefix string, key string, raw interface{}, target map[string]
 }
 
 func (f *PrinterObjectStatus) UnmarshalJSON(bs []byte) (err error) {
-	status := _PrinterObjectStatus{}
+	// Decode the primary extruder with the other extruders so a bad reading
+	// cannot discard unrelated printer status.
+	status := struct {
+		_PrinterObjectStatus
+		Extruder json.RawMessage `json:"extruder"`
+	}{}
 
 	if err = json.Unmarshal(bs, &status); err == nil {
-		*f = PrinterObjectStatus(status)
+		*f = PrinterObjectStatus(status._PrinterObjectStatus)
 	}
 
 	m := make(map[string]interface{})
@@ -343,8 +348,16 @@ func (f *PrinterObjectStatus) UnmarshalJSON(bs []byte) (err error) {
 				tmcSensors[k] = value
 			}
 			if extruderRegex.MatchString(k) {
+				fields, ok := v.(map[string]any)
+				if !ok || fields["temperature"] == nil {
+					log.Warnf("Skipping %s without a temperature reading", k)
+					continue
+				}
 				value := PrinterObjectExtruder{}
-				mapstructure.Decode(v, &value)
+				if err := mapstructure.Decode(fields, &value); err != nil {
+					log.Warnf("Skipping invalid status for %s: %v", k, err)
+					continue
+				}
 				extruders[k] = value
 			}
 		}
@@ -361,6 +374,7 @@ func (f *PrinterObjectStatus) UnmarshalJSON(bs []byte) (err error) {
 		f.GenericHeaters = genericHeaters
 		f.TmcSensors = tmcSensors
 		f.Extruders = extruders
+		f.Extruder = extruders["extruder"]
 	}
 	return err
 }
@@ -374,7 +388,7 @@ type PrinterObjectsList struct {
 var (
 	filamentSensorRegex      *regexp.Regexp = regexp.MustCompile("^filament_(switch|motion)_sensor ")
 	mcuRegex                 *regexp.Regexp = regexp.MustCompile("^mcu(?P<label> [a-zA-Z0-9_]+)?")
-	customSensorsMu          sync.Mutex
+	customSensorsMu          sync.RWMutex
 	customMicrocontrollers   map[string][]string   = make(map[string][]string)
 	customEnvironmentSensors map[string][]string   = make(map[string][]string)
 	customTemperatureSensors map[string][]string   = make(map[string][]string)
@@ -489,11 +503,10 @@ func (c Collector) fetchMoonrakerPrinterObjects() (*PrinterObjectResponse, error
 
 	// Get the list of custom sensors if not already set. This saves fetching the full
 	// list on every poll, but any new sensors will only be added is the exporter is restarted.
-	// Double-checked locking: the check and HTTP fetch happen outside the mutex so that
-	// distinct targets can initialize in parallel; only the map writes are serialized.
-	customSensorsMu.Lock()
+	// Keep Moonraker requests outside the lock so different targets can initialize in parallel.
+	customSensorsMu.RLock()
 	_, ok := customTemperatureSensors[c.target]
-	customSensorsMu.Unlock()
+	customSensorsMu.RUnlock()
 
 	if !ok {
 		mcus, te, ts, tf, tp, op, gf, cf, hf, fs, gh, tmc, ex, err := c.fetchCustomSensors()
@@ -522,6 +535,7 @@ func (c Collector) fetchMoonrakerPrinterObjects() (*PrinterObjectResponse, error
 		customSensorsMu.Unlock()
 	}
 
+	customSensorsMu.RLock()
 	mcuQuery := ""
 	for mcu := range customMicrocontrollers[c.target] {
 		if customMicrocontrollers[c.target][mcu] == "mcu" {
@@ -568,6 +582,8 @@ func (c Collector) fetchMoonrakerPrinterObjects() (*PrinterObjectResponse, error
 	for ex := range customExtruders[c.target] {
 		customSensorsQuery += "&" + customExtruders[c.target][ex]
 	}
+
+	customSensorsMu.RUnlock()
 
 	urlPath := "/printer/objects/query" +
 		"?" + gcodeMoveQuery +
@@ -763,12 +779,13 @@ func (c Collector) collectPrinterObjects(ch chan<- prometheus.Metric) {
 	c.emitCounter(ch, "klipper_toolhead_stalls_total", "Total number of toolhead stalls.", result.Result.Status.Toolhead.Stalls)
 	emitStateInfoMetric(ch, "klipper_toolhead_active_extruder_info", "The extruder currently active on the toolhead.", "extruder", result.Result.Status.Toolhead.Extruder)
 
-	// extruder
-	c.emitGauge(ch, "klipper_extruder_temperature", "Klipper extruder temperature.", result.Result.Status.Extruder.Temperature)
-	c.emitGauge(ch, "klipper_extruder_target", "Klipper extruder target.", result.Result.Status.Extruder.Target)
-	c.emitGauge(ch, "klipper_extruder_power", "Klipper extruder power.", result.Result.Status.Extruder.Power)
-	c.emitGauge(ch, "klipper_extruder_pressure_advance", "Klipper extruder pressure advance.", result.Result.Status.Extruder.PressureAdvance)
-	c.emitGauge(ch, "klipper_extruder_smooth_time", "Klipper extruder smooth time.", result.Result.Status.Extruder.SmoothTime)
+	if primary, ok := result.Result.Status.Extruders["extruder"]; ok {
+		c.emitGauge(ch, "klipper_extruder_temperature", "Klipper extruder temperature.", primary.Temperature)
+		c.emitGauge(ch, "klipper_extruder_target", "Klipper extruder target.", primary.Target)
+		c.emitGauge(ch, "klipper_extruder_power", "Klipper extruder power.", primary.Power)
+		c.emitGauge(ch, "klipper_extruder_pressure_advance", "Klipper extruder pressure advance.", primary.PressureAdvance)
+		c.emitGauge(ch, "klipper_extruder_smooth_time", "Klipper extruder smooth time.", primary.SmoothTime)
+	}
 
 	// all extruders (extruder, extruder1, ...), labeled by Klipper object name
 	extruderLabels := []string{"extruder"}

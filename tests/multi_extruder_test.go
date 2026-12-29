@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -102,15 +104,19 @@ func TestMultiExtruderMetrics(t *testing.T) {
 		"extruder1",
 		"extruder2",
 		"extruder3",
-		"extruder_stepper belted",
+		"extruder0", "extruder01", "extruder_stepper belted",
 		"tmc2209 extruder1",
 	}
 	status := map[string]any{
-		"toolhead":  map[string]any{"extruder": "extruder3"},
-		"extruder":  extruderStatus(26, 0, 0),
-		"extruder1": extruderStatus(27, 0, 0),
-		"extruder2": extruderStatus(29, 0, 0),
-		"extruder3": extruderStatus(220, 220, 0.43),
+		"extruder0":               extruderStatus(1, 0, 0),
+		"extruder01":              extruderStatus(1, 0, 0),
+		"extruder_stepper belted": extruderStatus(1, 0, 0),
+		"tmc2209 extruder1":       map[string]any{},
+		"toolhead":                map[string]any{"extruder": "extruder3"},
+		"extruder":                extruderStatus(26, 0, 0),
+		"extruder1":               extruderStatus(27, 0, 0),
+		"extruder2":               extruderStatus(29, 0, 0),
+		"extruder3":               extruderStatus(220, 220, 0.43),
 	}
 
 	metrics, query := collectPrinterObjects(t, objects, status)
@@ -120,8 +126,8 @@ func TestMultiExtruderMetrics(t *testing.T) {
 			t.Errorf("Expected query %q to contain %q", query, param)
 		}
 	}
-	if strings.Contains(query, "extruder_stepper") {
-		t.Errorf("Unexpected extruder_stepper in query %q", query)
+	if strings.Contains(query, "extruder_stepper") || strings.Contains(query, "&extruder0") {
+		t.Errorf("Unexpected extruder name in query %q", query)
 	}
 
 	wantTemps := map[string]float64{"extruder": 26, "extruder1": 27, "extruder2": 29, "extruder3": 220}
@@ -185,5 +191,81 @@ func TestSingleExtruderMetrics(t *testing.T) {
 	active := labelValues(metrics["klipper_toolhead_active_extruder_info"], "extruder")
 	if len(active) != 1 || active["extruder"] != 1 {
 		t.Errorf("klipper_toolhead_active_extruder_info: got %v, want {extruder: 1}", active)
+	}
+}
+
+func TestInvalidExtruderStatus(t *testing.T) {
+	for _, invalid := range []string{"extruder", "extruder1"} {
+		t.Run(invalid, func(t *testing.T) {
+			status := map[string]any{
+				"extruder":  extruderStatus(200, 210, 0.5),
+				"extruder1": extruderStatus(200, 210, 0.5),
+				"extruder2": nil,
+			}
+			status[invalid] = map[string]any{"temperature": 205, "power": "bad"}
+			metrics, _ := collectPrinterObjects(t, []string{"extruder", "extruder1", "extruder2"}, status)
+			valid := "extruder"
+			if invalid == "extruder" {
+				valid = "extruder1"
+			}
+			for _, field := range []string{"temperature", "target", "power", "pressure_advance", "smooth_time"} {
+				got := labelValues(metrics["klipper_extruders_"+field], "extruder")
+				if _, ok := got[valid]; !ok || len(got) != 1 {
+					t.Errorf("%s: expected only %s, got %v", field, valid, got)
+				}
+				if legacy := metrics["klipper_extruder_"+field]; (len(legacy) == 1) != (valid == "extruder") {
+					t.Errorf("unexpected legacy %s series: %v", field, legacy)
+				}
+			}
+			if len(metrics["klipper_toolhead_active_extruder_info"]) != 0 {
+				t.Error("missing toolhead.extruder should omit the active extruder metric")
+			}
+		})
+	}
+}
+
+func TestExtruderTemperaturePresence(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		status map[string]any
+		want   bool
+	}{
+		{"empty", map[string]any{}, false},
+		{"missing", map[string]any{"target": 215}, false},
+		{"null", map[string]any{"temperature": nil, "target": 215}, false},
+		{"zero", extruderStatus(0, 215, 0), true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			metrics, _ := collectPrinterObjects(t, []string{"extruder", "extruder1"}, map[string]any{
+				"extruder":  tc.status,
+				"extruder1": extruderStatus(200, 210, 0.5),
+			})
+			temps := labelValues(metrics["klipper_extruders_temperature"], "extruder")
+			if temp, present := temps["extruder"]; present != tc.want || temp != 0 || temps["extruder1"] != 200 {
+				t.Errorf("unexpected temperatures: %v", temps)
+			}
+			legacy := metrics["klipper_extruder_temperature"]
+			if tc.want {
+				if len(legacy) != 1 || legacy[0].GetGauge().GetValue() != 0 {
+					t.Errorf("expected a legacy zero reading, got %v", legacy)
+				}
+			} else if len(legacy) != 0 {
+				t.Errorf("unexpected legacy reading: %v", legacy)
+			}
+		})
+	}
+}
+
+func TestConcurrentExtruderDiscovery(t *testing.T) {
+	for i := 1; i <= 16; i++ {
+		name := "extruder" + strconv.Itoa(i)
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			_, query := collectPrinterObjects(t, []string{"extruder", name}, map[string]any{})
+			params, err := url.ParseQuery(query)
+			if err != nil || !params.Has(name) {
+				t.Fatalf("expected %s in query %q, err=%v", name, query, err)
+			}
+		})
 	}
 }

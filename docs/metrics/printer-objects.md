@@ -78,7 +78,9 @@ The unlabeled `klipper_extruder_*` metrics report the primary `extruder` object 
 `klipper_extruders_*` metrics report every extruder, labeled by the Klipper object name. On a
 single-extruder printer that is one series with `extruder="extruder"`; multi-extruder printers
 such as IDEX and toolchangers add `extruder1`, `extruder2`, ... Additional extruders are
-discovered at startup.
+discovered on the first scrape of each printer. If the temperature is missing or null, or the
+status fails to decode, the exporter logs a warning and skips that extruder for the scrape.
+This includes the unlabeled metrics for the primary extruder. A reading of 0°C is valid.
 
 ---
 
